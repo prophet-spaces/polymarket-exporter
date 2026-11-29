@@ -543,7 +543,7 @@ fn render_wallet_metrics(
 }
 
 fn render_wallet_pnl_metrics(out: &mut String, wallet: &str, positions: &[Position]) {
-    struct EventPnl {
+    struct MarketPnl {
         realized: f64,
         unrealized: f64,
         first_entry: i64,
@@ -552,10 +552,10 @@ fn render_wallet_pnl_metrics(out: &mut String, wallet: &str, positions: &[Positi
     }
     for (name, help) in [
         ("polymarket_wallet_pnl_snapshot_complete", "One when the wallet probe successfully read the complete open and closed books"),
-        ("polymarket_wallet_event_pnl_usdc", "Cumulative event P&L including open, redeemable and closed positions; component is realized, unrealized or total"),
-        ("polymarket_wallet_event_first_entry_timestamp_seconds", "First acquisition in an event, or zero when unknown"),
-        ("polymarket_wallet_event_last_activity_timestamp_seconds", "Latest trade or position activity in an event, or zero when unknown"),
-        ("polymarket_wallet_event_status", "Event holdings status: 0 closed, 1 redeemable, 2 open"),
+        ("polymarket_wallet_market_pnl_usdc", "Cumulative market P&L including open, redeemable and closed positions; component is realized, unrealized or total"),
+        ("polymarket_wallet_market_first_entry_timestamp_seconds", "First acquisition in a market, or zero when unknown"),
+        ("polymarket_wallet_market_last_activity_timestamp_seconds", "Latest trade or position activity in a market, or zero when unknown"),
+        ("polymarket_wallet_market_status", "Market holdings status: 0 closed, 1 redeemable, 2 open"),
     ] {
         write_help_type(out, name, help, "gauge");
     }
@@ -565,7 +565,7 @@ fn render_wallet_pnl_metrics(out: &mut String, wallet: &str, positions: &[Positi
         escape_label(wallet)
     );
 
-    let mut events = std::collections::BTreeMap::new();
+    let mut markets = std::collections::BTreeMap::new();
     for p in positions {
         let status = if p.status == "CLOSED" {
             0
@@ -574,53 +574,55 @@ fn render_wallet_pnl_metrics(out: &mut String, wallet: &str, positions: &[Positi
         } else {
             2
         };
-        let event = events
-            .entry((&p.event_id, &p.event_slug))
-            .or_insert(EventPnl {
+        let market = markets
+            .entry((&p.event_id, &p.event_slug, &p.condition_id, &p.title))
+            .or_insert(MarketPnl {
                 realized: 0.0,
                 unrealized: 0.0,
                 first_entry: p.first_entry_at,
                 last_activity: p.last_event_at,
                 status: 0,
             });
-        event.realized += p.realized_pnl;
-        event.unrealized += p.cash_pnl;
-        event.first_entry = event.first_entry.min(p.first_entry_at);
-        event.last_activity = event.last_activity.max(p.last_event_at);
-        event.status = event.status.max(status);
+        market.realized += p.realized_pnl;
+        market.unrealized += p.cash_pnl;
+        market.first_entry = market.first_entry.min(p.first_entry_at);
+        market.last_activity = market.last_activity.max(p.last_event_at);
+        market.status = market.status.max(status);
     }
-    for ((event_id, event_slug), event) in events {
+    for ((event_id, event_slug, condition_id, question), market) in markets {
         let labels = format!(
-            "wallet=\"{}\",event_id=\"{}\",event_slug=\"{}\"",
+            "wallet=\"{}\",event_id=\"{}\",event_slug=\"{}\",condition_id=\"{}\",question=\"{}\"",
             escape_label(wallet),
             escape_label(event_id),
-            escape_label(event_slug)
+            escape_label(event_slug),
+            escape_label(condition_id),
+            escape_label(question)
         );
         for (component, value) in [
-            ("realized", event.realized),
-            ("unrealized", event.unrealized),
-            ("total", event.realized + event.unrealized),
+            ("realized", market.realized),
+            ("unrealized", market.unrealized),
+            ("total", market.realized + market.unrealized),
         ] {
             let _ = writeln!(
                 out,
-                "polymarket_wallet_event_pnl_usdc{{{},component=\"{}\"}} {}",
+                "polymarket_wallet_market_pnl_usdc{{{},component=\"{}\"}} {}",
                 labels, component, value
             );
         }
         let _ = writeln!(
             out,
-            "polymarket_wallet_event_first_entry_timestamp_seconds{{{}}} {}",
-            labels, event.first_entry
+            "polymarket_wallet_market_first_entry_timestamp_seconds{{{}}} {}",
+            labels, market.first_entry
         );
         let _ = writeln!(
             out,
-            "polymarket_wallet_event_status{{{}}} {}",
-            labels, event.status
+            "polymarket_wallet_market_status{{{}}} {}",
+            labels, market.status
         );
         let _ = writeln!(
             out,
-            "polymarket_wallet_event_last_activity_timestamp_seconds{{{}}} {}",
-            labels, event.last_activity
+            "polymarket_wallet_market_last_activity_timestamp_seconds{{{}}} {}",
+            labels, market.last_activity
         );
     }
 }

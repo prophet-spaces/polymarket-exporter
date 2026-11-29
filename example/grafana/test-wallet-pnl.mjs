@@ -16,15 +16,15 @@ assert.equal(dashboard.panels.length, 7);
 assert.deepEqual(dashboard.templating.list.map(variable => variable.name), ['wallet', 'result']);
 
 const scope = 'job="polymarket-wallet",instance="test-wallet",wallet="test-wallet"';
-const labels = id => `${scope},event_id="${id}",event_slug="event-${id}"`;
+const labels = (id, market = id) => `${scope},event_id="${id}",event_slug="event-${id}",condition_id="0x${market}",question="Question ${market}"`;
 const series = (name, labels, values) => ({ series: `${name}{${labels}}`, values });
-function event(id, realized, unrealized, total, first = '100+0x4', status = '2 2 2 2 0', activity = '100+0x4') {
+function event(id, realized, unrealized, total, first = '100+0x4', status = '2 2 2 2 0', activity = '100+0x4', market = id) {
   return [
     ...Object.entries({ realized, unrealized, total }).map(([component, values]) =>
-      series('polymarket_wallet_event_pnl_usdc', `${labels(id)},component="${component}"`, values)),
-    series('polymarket_wallet_event_first_entry_timestamp_seconds', labels(id), first),
-    series('polymarket_wallet_event_status', labels(id), status),
-    series('polymarket_wallet_event_last_activity_timestamp_seconds', labels(id), activity),
+      series('polymarket_wallet_market_pnl_usdc', `${labels(id, market)},component="${component}"`, values)),
+    series('polymarket_wallet_market_first_entry_timestamp_seconds', labels(id, market), first),
+    series('polymarket_wallet_market_status', labels(id, market), status),
+    series('polymarket_wallet_market_last_activity_timestamp_seconds', labels(id, market), activity),
   ];
 }
 const book = [
@@ -53,6 +53,7 @@ const cases = [
   ['break-even event opened and closed inside the range remains visible', event('g', '_ _ _ 0 0', '_ _ _ 0 0', '_ _ _ 0 0', '_ _ _ 720 720', '_ _ _ 0 0', '_ _ _ 1100 1100'), [test(`count(${query()})`, count(5)), test(query('> 0'), []), test(query('< 0'), [])]],
   ['closed event P&L corrections remain visible despite old activity time', event('g', '100 100 100 105 110', '0+0x4', '100 100 100 105 110', '100+0x4', '0+0x4'), [test(`count(${query()})`, count(5))]],
   ['disappearing events show missing history instead of a complete zero', event('a', '100 100 100 stale _', '0 0 0 stale _', '100 100 100 stale _', '100 100 100 stale _', '0 0 0 stale _'), [test(`count((${query()}) != (${query()}))`, count(3))]],
+  ['markets in one event keep separate rows', [...event('h', '0+0x4', '0 0 0 5 10', '0 0 0 5 10', '100+0x4', '2+0x4', '100+0x4', 'h1'), ...event('h', '0+0x4', '0 0 0 -2 -3', '0 0 0 -2 -3', '100+0x4', '2+0x4', '100+0x4', 'h2')], [test(query(), [['h1', 10], ['h2', -3]].flatMap(([market, pnl]) => [['total', pnl], ['realized', 0], ['unrealized', pnl], ['status', 2], ['impact', Math.abs(pnl)]].map(([component, value]) => ({ labels: `{${labels('h', market)},component="${component}"}`, value }))))]],
   ['empty wallet has no event rows', [], [test(query(), [])]],
 ];
 const suite = { evaluation_interval: '5m', tests: cases.map(([name, inputs, checks]) => ({ name, interval: '5m', input_series: [...inputs, up('1+0x4'), snapshot], promql_expr_test: checks })) };
