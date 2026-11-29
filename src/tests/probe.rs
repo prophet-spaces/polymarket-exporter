@@ -129,12 +129,12 @@ fn render_wallet_metrics_excludes_redeemable_positions() {
         .any(|line| line.starts_with("polymarket_wallet_position_")
             && line.contains("settled-token")));
     assert!(!out.contains("settled-token"));
-    assert!(out.contains("polymarket_wallet_event_status{wallet=\"0x0123456789abcdef0123456789abcdef01234567\",event_id=\"123\",event_slug=\"settled-event\"} 1\n"));
+    assert!(out.contains("polymarket_wallet_market_status{wallet=\"0x0123456789abcdef0123456789abcdef01234567\",event_id=\"123\",event_slug=\"settled-event\",condition_id=\"0xcondition\",question=\"Settled market\"} 1\n"));
     assert!(out.contains("polymarket_wallet_all_time_realized_pnl_usdc"));
 }
 
 #[test]
-fn event_pnl_combines_markets_and_keeps_closed_and_redeemable_positions() {
+fn market_pnl_splits_markets_in_one_event_and_keeps_closed_and_redeemable_positions() {
     let position = Position {
         asset: "yes".into(),
         condition_id: "market-a".into(),
@@ -158,6 +158,7 @@ fn event_pnl_combines_markets_and_keeps_closed_and_redeemable_positions() {
     let closed = Position {
         asset: "closed".into(),
         condition_id: "market-b".into(),
+        title: "Question B".into(),
         size: 0.0,
         cash_pnl: 0.0,
         realized_pnl: -4.0,
@@ -176,29 +177,30 @@ fn event_pnl_combines_markets_and_keeps_closed_and_redeemable_positions() {
         ..position.clone()
     };
     let out = render_wallet_metrics("wallet", &[position, closed.clone(), redeemable], None);
-    let labels = "wallet=\"wallet\",event_id=\"123\",event_slug=\"same-event\"";
-    for (component, value) in [("realized", -1), ("unrealized", 3), ("total", 2)] {
-        assert!(out.contains(&format!(
-            "polymarket_wallet_event_pnl_usdc{{{labels},component=\"{component}\"}} {value}\n"
-        )));
+    let a = "wallet=\"wallet\",event_id=\"123\",event_slug=\"same-event\",condition_id=\"market-a\",question=\"Question A\"";
+    let b = "wallet=\"wallet\",event_id=\"123\",event_slug=\"same-event\",condition_id=\"market-b\",question=\"Question B\"";
+    for (labels, realized, unrealized, total) in [(a, 3, 3, 6), (b, -4, 0, -4)] {
+        for (component, value) in [("realized", realized), ("unrealized", unrealized), ("total", total)] {
+            assert!(out.contains(&format!(
+                "polymarket_wallet_market_pnl_usdc{{{labels},component=\"{component}\"}} {value}\n"
+            )));
+        }
     }
     assert!(out.contains(&format!(
-        "polymarket_wallet_event_first_entry_timestamp_seconds{{{labels}}} 50\n"
+        "polymarket_wallet_market_first_entry_timestamp_seconds{{{a}}} 100\n"
     )));
-    assert!(out.contains(&format!("polymarket_wallet_event_status{{{labels}}} 2\n")));
     assert!(out.contains(&format!(
-        "polymarket_wallet_event_last_activity_timestamp_seconds{{{labels}}} 300\n"
+        "polymarket_wallet_market_first_entry_timestamp_seconds{{{b}}} 50\n"
+    )));
+    assert!(out.contains(&format!("polymarket_wallet_market_status{{{a}}} 2\n")));
+    assert!(out.contains(&format!("polymarket_wallet_market_status{{{b}}} 0\n")));
+    assert!(out.contains(&format!(
+        "polymarket_wallet_market_last_activity_timestamp_seconds{{{b}}} 300\n"
     )));
     assert!(!out
         .lines()
         .any(|line| line.starts_with("polymarket_wallet_position_")
             && (line.contains("token_id=\"closed\"") || line.contains("token_id=\"redeemable\""))));
-
-    let out = render_wallet_metrics("wallet", &[closed], None);
-    assert!(out.contains(&format!("polymarket_wallet_event_status{{{labels}}} 0\n")));
-    assert!(out.contains(&format!(
-        "polymarket_wallet_event_pnl_usdc{{{labels},component=\"total\"}} -4\n"
-    )));
 }
 
 #[test]
@@ -207,7 +209,7 @@ fn empty_wallet_still_exports_complete_snapshot() {
     assert!(out.contains("polymarket_wallet_pnl_snapshot_complete{wallet=\"wallet\"} 1\n"));
     assert!(!out
         .lines()
-        .any(|line| line.starts_with("polymarket_wallet_event_pnl_usdc{")));
+        .any(|line| line.starts_with("polymarket_wallet_market_pnl_usdc{")));
 }
 
 fn make_registry_with_state(slug: &str, state: SlugState) -> SlugRegistry {
