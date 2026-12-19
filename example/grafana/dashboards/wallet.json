@@ -81,7 +81,7 @@
     {
       "id": 105,
       "title": "Market P&L During Selected Range",
-      "description": "Current holdings and markets with P&L changes or position activity during the selected range. Each market in an event has its own row. Earlier closed markets with no changes are hidden. Missing history stays unavailable.",
+      "description": "P&L of each market between the times in P&L Data Used: its P&L running total at the end minus the total at the start. The start is the range start, or the first sample inside the range when Prometheus has no data at the range start. Markets first entered after the start count from zero. Shows current holdings and markets that changed or traded since the start.",
       "type": "table",
       "gridPos": {
         "h": 12,
@@ -97,18 +97,6 @@
         "defaults": {
           "decimals": 2,
           "noValue": "No data or matching markets",
-          "mappings": [
-            {
-              "type": "special",
-              "options": {
-                "match": "nan",
-                "result": {
-                  "text": "Missing history",
-                  "color": "orange"
-                }
-              }
-            }
-          ],
           "custom": {
             "filterable": true
           }
@@ -284,7 +272,7 @@
       },
       "targets": [
         {
-          "expr": "(((((last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__to:date:seconds}) - ((last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__from:date:seconds}) and on(instance,job) ((last_over_time(up{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__from:date:seconds}) == 1) and on(instance,job) (last_over_time(polymarket_wallet_pnl_snapshot_complete{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__from:date:seconds}) == 1))) or (last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__to:date:seconds}) * 0 and ignoring(component) (last_over_time(polymarket_wallet_market_first_entry_timestamp_seconds{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__to:date:seconds}) > ${__from:date:seconds})))) or (((last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__to:date:seconds}) unless (last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__to:date:seconds}) - ((last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__from:date:seconds}) and on(instance,job) ((last_over_time(up{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__from:date:seconds}) == 1) and on(instance,job) (last_over_time(polymarket_wallet_pnl_snapshot_complete{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__from:date:seconds}) == 1))) or (last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__to:date:seconds}) * 0 and ignoring(component) (last_over_time(polymarket_wallet_market_first_entry_timestamp_seconds{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__to:date:seconds}) > ${__from:date:seconds}))))) or ((last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__from:date:seconds}) and on(instance,job) ((last_over_time(up{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__from:date:seconds}) == 1) and on(instance,job) (last_over_time(polymarket_wallet_pnl_snapshot_complete{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__from:date:seconds}) == 1))) unless last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__to:date:seconds}))) * NaN) or label_replace((abs((last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[10m] @ ${__to:date:seconds}) - ((last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[10m] @ ${__from:date:seconds}) and on(instance,job) ((last_over_time(up{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__from:date:seconds}) == 1) and on(instance,job) (last_over_time(polymarket_wallet_pnl_snapshot_complete{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__from:date:seconds}) == 1))) or (last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[10m] @ ${__to:date:seconds}) * 0 and ignoring(component) (last_over_time(polymarket_wallet_market_first_entry_timestamp_seconds{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__to:date:seconds}) > ${__from:date:seconds}))))) * 1), \"component\", \"impact\", \"event_id\", \".*\") or label_replace((last_over_time(polymarket_wallet_market_status{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__to:date:seconds}) * 1), \"component\", \"status\", \"event_id\", \".*\")) and ignoring(component) (((last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[10m] @ ${__to:date:seconds}) - ((last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[10m] @ ${__from:date:seconds}) and on(instance,job) ((last_over_time(up{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__from:date:seconds}) == 1) and on(instance,job) (last_over_time(polymarket_wallet_pnl_snapshot_complete{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__from:date:seconds}) == 1))) or (last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[10m] @ ${__to:date:seconds}) * 0 and ignoring(component) (last_over_time(polymarket_wallet_market_first_entry_timestamp_seconds{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__to:date:seconds}) > ${__from:date:seconds})))) ${result:raw}) or ((last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[10m] @ ${__to:date:seconds}) unless (last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[10m] @ ${__to:date:seconds}) - ((last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[10m] @ ${__from:date:seconds}) and on(instance,job) ((last_over_time(up{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__from:date:seconds}) == 1) and on(instance,job) (last_over_time(polymarket_wallet_pnl_snapshot_complete{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__from:date:seconds}) == 1))) or (last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[10m] @ ${__to:date:seconds}) * 0 and ignoring(component) (last_over_time(polymarket_wallet_market_first_entry_timestamp_seconds{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__to:date:seconds}) > ${__from:date:seconds}))))) or ((last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[10m] @ ${__from:date:seconds}) and on(instance,job) ((last_over_time(up{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__from:date:seconds}) == 1) and on(instance,job) (last_over_time(polymarket_wallet_pnl_snapshot_complete{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__from:date:seconds}) == 1))) unless last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[10m] @ ${__to:date:seconds}))))) and on(instance,job) ((last_over_time(up{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__to:date:seconds}) == 1) and on(instance,job) (last_over_time(polymarket_wallet_pnl_snapshot_complete{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__to:date:seconds}) == 1))) and ignoring(component) ((last_over_time(polymarket_wallet_market_status{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__to:date:seconds}) > 0) or (last_over_time(polymarket_wallet_market_status{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__from:date:seconds}) > 0) or (max without(component) (abs((last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__to:date:seconds}) - ((last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__from:date:seconds}) and on(instance,job) ((last_over_time(up{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__from:date:seconds}) == 1) and on(instance,job) (last_over_time(polymarket_wallet_pnl_snapshot_complete{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__from:date:seconds}) == 1))) or (last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__to:date:seconds}) * 0 and ignoring(component) (last_over_time(polymarket_wallet_market_first_entry_timestamp_seconds{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__to:date:seconds}) > ${__from:date:seconds})))))) > 0) or ((last_over_time(polymarket_wallet_market_last_activity_timestamp_seconds{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__to:date:seconds}) >= ${__from:date:seconds}) and (last_over_time(polymarket_wallet_market_last_activity_timestamp_seconds{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__to:date:seconds}) <= ${__to:date:seconds})) or (last_over_time(polymarket_wallet_market_status{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__from:date:seconds}) unless last_over_time(polymarket_wallet_market_status{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__to:date:seconds}))))",
+          "expr": "(((last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\"}[${__range_s}s] @ ${__to:date:seconds}) - ((last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\"}[${__range_s}s] @ ${__to:date:seconds}) * 0 and ignoring(component) (last_over_time(polymarket_wallet_market_first_entry_timestamp_seconds{job=\"polymarket-wallet\",instance=~\"$wallet\"}[${__range_s}s] @ ${__to:date:seconds}) > on(instance) group_left() (max by (instance) (ts_of_last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[10m] @ ${__from:date:seconds})) or min by (instance) (ts_of_first_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[${__range_s}s] @ ${__to:date:seconds}))))) or (last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\"}[10m] @ ${__from:date:seconds}) or first_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\"}[${__range_s}s] @ ${__to:date:seconds})))) or label_replace(abs((last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[${__range_s}s] @ ${__to:date:seconds}) - ((last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[${__range_s}s] @ ${__to:date:seconds}) * 0 and ignoring(component) (last_over_time(polymarket_wallet_market_first_entry_timestamp_seconds{job=\"polymarket-wallet\",instance=~\"$wallet\"}[${__range_s}s] @ ${__to:date:seconds}) > on(instance) group_left() (max by (instance) (ts_of_last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[10m] @ ${__from:date:seconds})) or min by (instance) (ts_of_first_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[${__range_s}s] @ ${__to:date:seconds}))))) or (last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[10m] @ ${__from:date:seconds}) or first_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[${__range_s}s] @ ${__to:date:seconds}))))), \"component\", \"impact\", \"\", \"\") or label_replace(last_over_time(polymarket_wallet_market_status{job=\"polymarket-wallet\",instance=~\"$wallet\"}[${__range_s}s] @ ${__to:date:seconds}) * 1, \"component\", \"status\", \"\", \"\")) and ignoring(component) ((last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[${__range_s}s] @ ${__to:date:seconds}) - ((last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[${__range_s}s] @ ${__to:date:seconds}) * 0 and ignoring(component) (last_over_time(polymarket_wallet_market_first_entry_timestamp_seconds{job=\"polymarket-wallet\",instance=~\"$wallet\"}[${__range_s}s] @ ${__to:date:seconds}) > on(instance) group_left() (max by (instance) (ts_of_last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[10m] @ ${__from:date:seconds})) or min by (instance) (ts_of_first_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[${__range_s}s] @ ${__to:date:seconds}))))) or (last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[10m] @ ${__from:date:seconds}) or first_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[${__range_s}s] @ ${__to:date:seconds})))) ${result:raw}) and ignoring(component) ((last_over_time(polymarket_wallet_market_status{job=\"polymarket-wallet\",instance=~\"$wallet\"}[${__range_s}s] @ ${__to:date:seconds}) > 0) or (abs((last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[${__range_s}s] @ ${__to:date:seconds}) - ((last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[${__range_s}s] @ ${__to:date:seconds}) * 0 and ignoring(component) (last_over_time(polymarket_wallet_market_first_entry_timestamp_seconds{job=\"polymarket-wallet\",instance=~\"$wallet\"}[${__range_s}s] @ ${__to:date:seconds}) > on(instance) group_left() (max by (instance) (ts_of_last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[10m] @ ${__from:date:seconds})) or min by (instance) (ts_of_first_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[${__range_s}s] @ ${__to:date:seconds}))))) or (last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[10m] @ ${__from:date:seconds}) or first_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[${__range_s}s] @ ${__to:date:seconds}))))) > 0) or ((last_over_time(polymarket_wallet_market_last_activity_timestamp_seconds{job=\"polymarket-wallet\",instance=~\"$wallet\"}[${__range_s}s] @ ${__to:date:seconds}) >= on(instance) group_left() (max by (instance) (ts_of_last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[10m] @ ${__from:date:seconds})) or min by (instance) (ts_of_first_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[${__range_s}s] @ ${__to:date:seconds})))) and (last_over_time(polymarket_wallet_market_last_activity_timestamp_seconds{job=\"polymarket-wallet\",instance=~\"$wallet\"}[${__range_s}s] @ ${__to:date:seconds}) <= ${__to:date:seconds}))))",
           "refId": "A",
           "instant": true,
           "range": false,
@@ -338,7 +326,7 @@
     {
       "title": "Wallet Position Value",
       "type": "stat",
-      "gridPos": { "h": 5, "w": 6, "x": 0, "y": 0 },
+      "gridPos": { "h": 5, "w": 5, "x": 0, "y": 0 },
       "datasource": { "type": "prometheus", "uid": "" },
       "fieldConfig": {
         "defaults": {
@@ -359,10 +347,35 @@
       }]
     },
     {
-      "title": "Wallet Cash P&L Change (Selected Range)",
-      "description": "Change in combined reported cash P&L over the selected dashboard time range.",
+      "id": 107,
+      "title": "P&L Data Used",
+      "description": "Times of the Prometheus samples behind the P&L numbers. From is later than the range start when Prometheus has no data at the start, for example after downtime or before the exporter recorded market P&L.",
       "type": "stat",
-      "gridPos": { "h": 5, "w": 6, "x": 6, "y": 0 },
+      "gridPos": { "h": 5, "w": 6, "x": 10, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "" },
+      "fieldConfig": {
+        "defaults": { "unit": "dateTimeAsLocal", "color": { "mode": "fixed", "fixedColor": "text" } },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "none",
+        "textMode": "value_and_name",
+        "orientation": "vertical",
+        "text": { "titleSize": 12, "valueSize": 18 },
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+      },
+      "targets": [
+        { "expr": "(max((max by (instance) (ts_of_last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[10m] @ ${__from:date:seconds})) or min by (instance) (ts_of_first_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[${__range_s}s] @ ${__to:date:seconds})))) * 1000) or vector(${__from:date:seconds} * 1000)", "instant": true, "legendFormat": "From", "refId": "A" },
+        { "expr": "max(ts_of_last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[${__range_s}s] @ ${__to:date:seconds})) * 1000", "instant": true, "legendFormat": "To", "refId": "B" }
+      ]
+    },
+    {
+      "id": 106,
+      "title": "Wallet P&L (Selected Range)",
+      "description": "Sum of the Market P&L rows: closed, redeemable and open positions. Counted between the times in P&L Data Used.",
+      "type": "stat",
+      "gridPos": { "h": 5, "w": 5, "x": 5, "y": 0 },
       "datasource": { "type": "prometheus", "uid": "" },
       "fieldConfig": {
         "defaults": {
@@ -381,7 +394,7 @@
         "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
       },
       "targets": [{
-        "expr": "sum(polymarket_wallet_position_cash_pnl_usdc{instance=~\"$wallet\"}) - sum(polymarket_wallet_position_cash_pnl_usdc{instance=~\"$wallet\"} offset $__range)",
+        "expr": "sum((last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[${__range_s}s] @ ${__to:date:seconds}) - ((last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[${__range_s}s] @ ${__to:date:seconds}) * 0 and ignoring(component) (last_over_time(polymarket_wallet_market_first_entry_timestamp_seconds{job=\"polymarket-wallet\",instance=~\"$wallet\"}[${__range_s}s] @ ${__to:date:seconds}) > on(instance) group_left() (max by (instance) (ts_of_last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[10m] @ ${__from:date:seconds})) or min by (instance) (ts_of_first_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[${__range_s}s] @ ${__to:date:seconds}))))) or (last_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[10m] @ ${__from:date:seconds}) or first_over_time(polymarket_wallet_market_pnl_usdc{job=\"polymarket-wallet\",instance=~\"$wallet\",component=\"total\"}[${__range_s}s] @ ${__to:date:seconds})))))",
         "instant": true,
         "refId": "A"
       }]
@@ -390,7 +403,7 @@
       "title": "Wallet All-Time Realized P&L",
       "description": "All-time realized P&L reported by Polymarket, including closed position history from before this exporter started scraping.",
       "type": "stat",
-      "gridPos": { "h": 5, "w": 6, "x": 18, "y": 0 },
+      "gridPos": { "h": 5, "w": 4, "x": 20, "y": 0 },
       "datasource": { "type": "prometheus", "uid": "" },
       "fieldConfig": {
         "defaults": {
@@ -418,7 +431,7 @@
       "title": "Wallet Position Realized P&L",
       "description": "Combined realized P&L across positions currently returned by Polymarket.",
       "type": "stat",
-      "gridPos": { "h": 5, "w": 6, "x": 12, "y": 0 },
+      "gridPos": { "h": 5, "w": 4, "x": 16, "y": 0 },
       "datasource": { "type": "prometheus", "uid": "" },
       "fieldConfig": {
         "defaults": {

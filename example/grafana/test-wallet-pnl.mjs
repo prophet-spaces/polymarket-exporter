@@ -5,14 +5,19 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const dashboard = JSON.parse(readFileSync(new URL('./dashboards/wallet.json', import.meta.url)));
-const panel = dashboard.panels.find(panel => panel.id === 105);
-const query = (result = '>= -Inf') => panel.targets[0].expr
+const exprs = id => dashboard.panels.find(panel => panel.id === id).targets.map(target => target.expr);
+const resolve = (expr, result = '>= -Inf') => expr
   .replaceAll('${__from:date:seconds}', '600')
   .replaceAll('${__to:date:seconds}', '1200')
+  .replaceAll('${__range_s}', '600')
   .replaceAll('$wallet', 'test-wallet')
   .replaceAll('${result:raw}', result);
-assert(!query().includes('$'), 'unresolved dashboard variable');
-assert.equal(dashboard.panels.length, 7);
+const [table] = exprs(105);
+const [walletPnl] = exprs(106).map(expr => resolve(expr));
+const [dataFrom, dataTo] = exprs(107).map(expr => resolve(expr));
+const query = result => resolve(table, result);
+for (const expr of [query(), walletPnl, dataFrom, dataTo]) assert(!expr.includes('$'), 'unresolved dashboard variable');
+assert.equal(dashboard.panels.length, 8);
 assert.deepEqual(dashboard.templating.list.map(variable => variable.name), ['wallet', 'result']);
 
 const scope = 'job="polymarket-wallet",instance="test-wallet",wallet="test-wallet"';
@@ -38,40 +43,43 @@ const up = values => series('up', 'job="polymarket-wallet",instance="test-wallet
 const snapshot = series('polymarket_wallet_pnl_snapshot_complete', scope, '1+0x4');
 const test = (expr, exp_samples) => ({ expr, eval_time: '20m', exp_samples });
 const count = value => [{ labels: '{}', value }];
-function rows(ids) {
-  const values = { a: [-10, 30, -40, 0], b: [30, 30, 0, 0], c: [-15, 0, -15, 2], f: [0, 0, 0, 2] };
-  return ids.flatMap(id => ['total', 'realized', 'unrealized', 'status', 'impact'].map((component, index) => ({
-    labels: `{${labels(id)},component="${component}"}`,
-    value: index === 4 ? Math.abs(values[id][0]) : values[id][index],
-  })));
-}
+const scalar = value => [{ labels: '{}', value }];
+const row = (id, [total, realized, unrealized, status], market = id) =>
+  [['total', total], ['realized', realized], ['unrealized', unrealized], ['status', status], ['impact', Math.abs(total)]]
+    .map(([component, value]) => ({ labels: `{${labels(id, market)},component="${component}"}`, value }));
+const bookRows = { a: [-10, 30, -40, 0], b: [30, 30, 0, 0], c: [-15, 0, -15, 2], f: [0, 0, 0, 2] };
+const rows = ids => ids.flatMap(id => row(id, bookRows[id]));
 const cases = [
-  ['old closed events are hidden while current holdings and period results remain', book, [test(query(), rows(['a', 'b', 'c', 'f'])), test(query('> 0'), rows(['b'])), test(query('< 0'), rows(['a', 'c']))]],
-  ['missing baselines stay visible for current holdings even with a loss filter', [...book, ...event('e', '_ _ _ 80 80', '_ _ _ 0 0', '_ _ _ 80 80', '_ _ _ 100 100', '_ _ _ 2 2')], [test(`count(${query()})`, count(24)), test(`count(${query('< 0')})`, count(14))]],
-  ['unknown acquisition time cannot imply a zero baseline', event('e', '_ _ _ 80 80', '_ _ _ 0 0', '_ _ _ 80 80', '_ _ _ 0 0', '_ _ _ 2 2'), [test(`count((${query()}) != (${query()}))`, count(3))]],
-  ['old closed lifetime profits are not period gains', event('g', '100+0x4', '0+0x4', '100+0x4', '100+0x4', '0+0x4'), [test(query(), [])]],
-  ['break-even event opened and closed inside the range remains visible', event('g', '_ _ _ 0 0', '_ _ _ 0 0', '_ _ _ 0 0', '_ _ _ 720 720', '_ _ _ 0 0', '_ _ _ 1100 1100'), [test(`count(${query()})`, count(5)), test(query('> 0'), []), test(query('< 0'), [])]],
-  ['closed event P&L corrections remain visible despite old activity time', event('g', '100 100 100 105 110', '0+0x4', '100 100 100 105 110', '100+0x4', '0+0x4'), [test(`count(${query()})`, count(5))]],
-  ['disappearing events show missing history instead of a complete zero', event('a', '100 100 100 stale _', '0 0 0 stale _', '100 100 100 stale _', '100 100 100 stale _', '0 0 0 stale _'), [test(`count((${query()}) != (${query()}))`, count(3))]],
-  ['markets in one event keep separate rows', [...event('h', '0+0x4', '0 0 0 5 10', '0 0 0 5 10', '100+0x4', '2+0x4', '100+0x4', 'h1'), ...event('h', '0+0x4', '0 0 0 -2 -3', '0 0 0 -2 -3', '100+0x4', '2+0x4', '100+0x4', 'h2')], [test(query(), [['h1', 10], ['h2', -3]].flatMap(([market, pnl]) => [['total', pnl], ['realized', 0], ['unrealized', pnl], ['status', 2], ['impact', Math.abs(pnl)]].map(([component, value]) => ({ labels: `{${labels('h', market)},component="${component}"}`, value }))))]],
-  ['empty wallet has no event rows', [], [test(query(), [])]],
+  ['old closed markets are hidden while current holdings and range results remain', book, [test(query(), rows(['a', 'b', 'c', 'f'])), test(query('> 0'), rows(['b'])), test(query('< 0'), rows(['a', 'c']))]],
+  ['wallet P&L is the sum of every market and data runs from the range start to its end', book, [test(walletPnl, scalar(5)), test(dataFrom, scalar(600000)), test(dataTo, scalar(1200000))]],
+  ['no sample at the range start counts every market from the first sample inside the range', [
+    ...event('n', '0 _ _ 0 0', '0 _ _ 12 20', '0 _ _ 12 20', '100 _ _ 100 100', '2 _ _ 2 2', '100 _ _ 100 100'),
+    ...event('p', '_ _ _ 0 0', '_ _ _ 12 20', '_ _ _ 12 20', '_ _ _ 700 700', '_ _ _ 2 2', '_ _ _ 700 700'),
+    ...event('q', '_ _ _ _ 0', '_ _ _ _ 20', '_ _ _ _ 20', '_ _ _ _ 1000', '_ _ _ _ 2', '_ _ _ _ 1000'),
+  ], [test(query(), [...row('n', [8, 0, 8, 2]), ...row('p', [8, 0, 8, 2]), ...row('q', [20, 0, 20, 2])]), test(walletPnl, scalar(36)), test(dataFrom, scalar(900000))]],
+  ['a gap inside the range does not change the result', event('m', '0 0 0 _ 0', '0 0 10 _ 30', '0 0 10 _ 30', '100 100 100 _ 100', '2 2 2 _ 2', '100 100 100 _ 100'), [test(query(), row('m', [20, 0, 20, 2]))]],
+  ['a failed last scrape uses the last sample in the range', event('k', '0 0 0 0 stale', '0 0 0 5 stale', '0 0 0 5 stale', '100 100 100 100 stale', '2 2 2 2 stale', '100 100 100 100 stale'), [test(query(), row('k', [5, 0, 5, 2])), test(dataTo, scalar(900000))]],
+  ['unknown acquisition time cannot imply a zero baseline', event('e', '_ _ _ 80 80', '_ _ _ 0 0', '_ _ _ 80 80', '_ _ _ 0 0', '_ _ _ 2 2'), [test(query(), row('e', [0, 0, 0, 2]))]],
+  ['old closed lifetime profits are not range gains', event('g', '100+0x4', '0+0x4', '100+0x4', '100+0x4', '0+0x4'), [test(query(), [])]],
+  ['break-even market opened and closed inside the range remains visible', event('g', '_ _ _ 0 0', '_ _ _ 0 0', '_ _ _ 0 0', '_ _ _ 720 720', '_ _ _ 0 0', '_ _ _ 1100 1100'), [test(`count(${query()})`, count(5)), test(query('> 0'), []), test(query('< 0'), [])]],
+  ['closed market P&L corrections remain visible despite old activity time', event('g', '100 100 100 105 110', '0+0x4', '100 100 100 105 110', '100+0x4', '0+0x4'), [test(`count(${query()})`, count(5))]],
+  ['a market without samples inside the range is not shown', event('a', '100 100 100 stale _', '0 0 0 stale _', '100 100 100 stale _', '100 100 100 stale _', '0 0 0 stale _'), [test(query(), [])]],
+  ['markets in one event keep separate rows', [...event('h', '0+0x4', '0 0 0 5 10', '0 0 0 5 10', '100+0x4', '2+0x4', '100+0x4', 'h1'), ...event('h', '0+0x4', '0 0 0 -2 -3', '0 0 0 -2 -3', '100+0x4', '2+0x4', '100+0x4', 'h2')], [test(query(), [...row('h', [10, 0, 10, 2], 'h1'), ...row('h', [-3, 0, -3, 2], 'h2')])]],
+  ['empty wallet has no market rows', [], [test(query(), []), test(walletPnl, [])]],
 ];
 const suite = { evaluation_interval: '5m', tests: cases.map(([name, inputs, checks]) => ({ name, interval: '5m', input_series: [...inputs, up('1+0x4'), snapshot], promql_expr_test: checks })) };
 for (const [name, inputs] of [
-  ['failed end scrape cannot show cached results', [...book, up('1 1 1 1 0'), snapshot]],
   ['no scrape history', []],
-  ['old exporter without event history', [up('1+0x4')]],
-  ['stale scrapes', [...book, up('1 1 _ _ _'), snapshot]],
+  ['old exporter without market history', [up('1+0x4')]],
 ]) {
   suite.tests.push({ name, interval: '5m', input_series: inputs, promql_expr_test: [test(query(), [])] });
 }
-suite.tests.push({ name: 'failed start scrape keeps old events unavailable', interval: '5m', input_series: [...book, up('1 1 0 1 1'), snapshot], promql_expr_test: [test(`count(${query()})`, count(17))] });
 
 const temporary = mkdtempSync(join(tmpdir(), 'wallet-pnl-'));
 try {
   const file = join(temporary, 'queries.yml');
   writeFileSync(file, JSON.stringify(suite));
-  const result = spawnSync('docker', ['run', '--rm', '--entrypoint', 'promtool', '-v', `${file}:/test/queries.yml:ro`, 'prom/prometheus:v3.10.0', 'test', 'rules', '/test/queries.yml'], { stdio: 'inherit' });
+  const result = spawnSync('docker', ['run', '--rm', '--entrypoint', 'promtool', '-v', `${file}:/test/queries.yml:ro`, 'prom/prometheus:v3.10.0', 'test', 'rules', '--enable-feature=promql-experimental-functions', '/test/queries.yml'], { stdio: 'inherit' });
   if (result.error) throw result.error;
   process.exitCode = result.status ?? 1;
 } finally {

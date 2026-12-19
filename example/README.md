@@ -70,6 +70,41 @@ The example scrapes one wallet every five minutes. Replace the zero address in
           - 0xyour-wallet-address
 ```
 
+## Backfill Wallet History
+
+Prometheus only knows what it scraped. To fill time before the stack started, or a long
+downtime, rebuild the per-market P&L and per-position history (`polymarket_wallet_position_*`)
+from the wallet's on-chain activity and import it:
+
+```bash
+./backfill.sh --address 0xyour-wallet-address
+```
+
+It needs only `bash`, `curl`, `jq` and `docker`; `promtool` runs inside the Prometheus image.
+
+| Option            | Default                                                           | Meaning                                                               |
+|-------------------|-------------------------------------------------------------------|-----------------------------------------------------------------------|
+| `--address`       | required, repeat for more wallets                                 | Wallet to backfill                                                    |
+| `--step`          | `1h`                                                              | Time between points; a range start between points uses the next point |
+| `--from` / `--to` | first on-chain transaction, or the retention limit if later / now | Time range, as `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM:SSZ`                 |
+| `--prometheus`    | `http://localhost:9090`                                           | Prometheus to read retention and existing samples from                |
+| `--dry-run`       | off                                                               | Write the OpenMetrics file and stop                                   |
+| `--force`         | off                                                               | Import even when the comparison check fails                           |
+
+The script values each market from trades, redeems and Polymarket price history, compares
+the result with samples Prometheus already has (it stops if they differ by more than $1
+plus one price tick), imports the blocks with `promtool`, and restarts Prometheus so it loads
+them. Markets with on-chain events it cannot replay are skipped and listed. Gaps inside a
+selected range do not need a backfill for the P&L panels: only the range start does.
+
+Position metrics (shares, prices, value, gains) are only written at points where Prometheus has
+no live wallet sample in the previous 10 minutes, so they fill gaps without mixing with scraped
+data. `polymarket_wallet_all_time_realized_pnl_usdc` is not rebuilt, because Polymarket's
+figure cannot be reproduced from activity alone.
+
+Prometheus deletes samples older than its retention (`--storage.tsdb.retention.time`, `10y`
+in this stack), and the backfill starts no earlier than that limit.
+
 ## Telegram Alerts Setup
 
 1. Create a bot via [@BotFather](https://t.me/BotFather) on Telegram — save the bot token.
