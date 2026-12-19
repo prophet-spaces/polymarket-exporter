@@ -7,11 +7,35 @@ Prometheus  ──scrape──>  polymarket-exporter  ──REST+WS──>  Poly
                               :9184
 ```
 
+## Quick start with Docker Compose
+
+A complete monitoring stack (Prometheus + Grafana + Alertmanager) is available in the [`example/`](example/) directory:
+
+```bash
+cd example
+docker compose pull polymarket-exporter
+docker compose up -d
+./backfill.sh --address 0x2dD2C8233E02F5636b490323a8CdF3CDc4eEd5d8 # this is example address
+```
+
+See [`example/README.md`](example/README.md) for details on alert rules and Telegram notifications.
+
+## Example market dashboard
+
+### Market Dashboard
+
+![grafana-market-dashboard](image/grafana-market-dashboard.png)
+
+### Wallet Dashboard
+
+![grafana-wallet-dashboard](image/grafana-wallet-dashboard.png)
+
+
 ## Features
 
 - Real-time bid/ask/price updates via WebSocket streaming
 - REST polling for open interest, top 20 holders, and wallet positions
-- Event P&L over a selected Grafana time range, including closed and redeemable positions
+- Market P&L over a selected Grafana time range, including closed and redeemable positions
 - Built-in rate limiting per Polymarket API endpoint
 - Prometheus [multi-target exporter pattern](https://prometheus.io/docs/guides/multi-target-exporter/) — monitor any market by slug ([How to extract the slug](https://docs.polymarket.com/market-data/fetching-markets#how-to-extract-the-slug))
 - Exporter health metrics (active slugs, WebSocket connection status)
@@ -169,28 +193,6 @@ scrape_configs:
       - target_label: __address__
         replacement: localhost:9184
 ```
-
-## Quick start with Docker Compose
-
-A complete monitoring stack (Prometheus + Grafana + Alertmanager) is available in the [`example/`](example/) directory:
-
-```bash
-cd example
-docker compose pull polymarket-exporter
-docker compose up -d
-```
-
-See [`example/README.md`](example/README.md) for details on alert rules and Telegram notifications.
-
-## Example market dashboard
-
-### Market Dashboard
-
-![grafana-market-dashboard](image/grafana-market-dashboard.png)
-
-### Wallet Dashboard
-
-![grafana-wallet-dashboard](image/grafana-wallet-dashboard.png)
 
 ## License
 
