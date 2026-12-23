@@ -9,10 +9,10 @@ use axum::response::IntoResponse;
 use tokio::sync::mpsc;
 use tracing::{error, info};
 
-use crate::api::clob::ClobClient;
+use crate::api::clob::{ClobClient, OrderBookSummary};
 use crate::api::data::{DataClient, Position};
 use crate::api::gamma::{GammaClient, TokenInfo};
-use crate::state::{SlugRegistry, TokenState};
+use crate::state::{spread, SlugRegistry, TokenState};
 use crate::ws::market::WsCommand;
 
 #[derive(Debug, serde::Deserialize)]
@@ -86,10 +86,13 @@ async fn handle_wallet_probe(wallet: &str, state: &ProbeState) -> (StatusCode, S
     .await;
 
     match result {
-        Ok((positions, all_time_realized_pnl)) => (
-            StatusCode::OK,
-            render_wallet_metrics(wallet, &positions, all_time_realized_pnl),
-        ),
+        Ok((positions, all_time_realized_pnl)) => {
+            let books = fetch_position_books(wallet, &positions, state).await;
+            (
+                StatusCode::OK,
+                render_wallet_metrics(wallet, &positions, all_time_realized_pnl, &books),
+            )
+        }
         Err(e) => {
             error!("failed to fetch wallet data for '{}': {:#}", wallet, e);
             (
@@ -98,6 +101,56 @@ async fn handle_wallet_probe(wallet: &str, state: &ProbeState) -> (StatusCode, S
             )
         }
     }
+}
+
+async fn fetch_position_books(
+    wallet: &str,
+    positions: &[Position],
+    state: &ProbeState,
+) -> HashMap<String, TokenState> {
+    let token_ids: Vec<&str> = positions
+        .iter()
+        .filter(|p| is_open_position(p))
+        .map(|p| p.asset.as_str())
+        .collect();
+    if token_ids.is_empty() {
+        return HashMap::new();
+    }
+    match state.clob.get_books(&token_ids).await {
+        Ok(books) => books
+            .iter()
+            .map(|b| (b.asset_id.clone(), token_state_from_book(b)))
+            .collect(),
+        Err(e) => {
+            error!("failed to fetch position books for '{}': {:#}", wallet, e);
+            HashMap::new()
+        }
+    }
+}
+
+fn token_state_from_book(book: &OrderBookSummary) -> TokenState {
+    let best_bid = book
+        .bids
+        .iter()
+        .filter_map(|b| b.price.parse::<f64>().ok())
+        .reduce(f64::max);
+    let best_ask = book
+        .asks
+        .iter()
+        .filter_map(|a| a.price.parse::<f64>().ok())
+        .reduce(f64::min);
+    TokenState {
+        best_bid,
+        best_ask,
+        spread: best_bid.zip(best_ask).map(|(bid, ask)| spread(bid, ask)),
+        min_order_size: book.min_order_size.as_deref().and_then(|s| s.parse().ok()),
+        tick_size: book.tick_size.as_deref().and_then(|s| s.parse().ok()),
+        ..TokenState::default()
+    }
+}
+
+fn is_open_position(position: &Position) -> bool {
+    !position.redeemable && position.status != "CLOSED"
 }
 
 fn is_wallet_address(wallet: &str) -> bool {
@@ -147,30 +200,13 @@ async fn ensure_active(slug: &str, state: &ProbeState) -> anyhow::Result<()> {
             .unwrap_or_else(|| market.token_infos());
 
         for ti in &token_infos {
-            let mut ts = TokenState::default();
-
-            match state.clob.get_book(&ti.token_id).await {
-                Ok(book) => {
-                    ts.min_order_size = book.min_order_size.as_deref().and_then(|s| s.parse().ok());
-                    ts.tick_size = book.tick_size.as_deref().and_then(|s| s.parse().ok());
-                    ts.best_bid = book
-                        .bids
-                        .iter()
-                        .filter_map(|b| b.price.parse::<f64>().ok())
-                        .reduce(f64::max);
-                    ts.best_ask = book
-                        .asks
-                        .iter()
-                        .filter_map(|a| a.price.parse::<f64>().ok())
-                        .reduce(f64::min);
-                    if let (Some(bid), Some(ask)) = (ts.best_bid, ts.best_ask) {
-                        ts.spread = Some(ask - bid);
-                    }
-                }
+            let mut ts = match state.clob.get_book(&ti.token_id).await {
+                Ok(book) => token_state_from_book(&book),
                 Err(e) => {
                     error!("failed to fetch book for token {}: {:#}", ti.token_id, e);
+                    TokenState::default()
                 }
-            }
+            };
 
             ts.last_trade_price = state.clob.get_last_trade_price(&ti.token_id).await?;
 
@@ -397,6 +433,7 @@ fn render_wallet_metrics(
     wallet: &str,
     positions: &[Position],
     all_time_realized_pnl: Option<f64>,
+    books: &HashMap<String, TokenState>,
 ) -> String {
     let mut out = String::with_capacity(4096);
 
@@ -443,6 +480,14 @@ fn render_wallet_metrics(
             "Realized position profit or loss in USDC",
         ),
         (
+            "polymarket_wallet_position_spread",
+            "Bid-ask spread of the position's market outcome",
+        ),
+        (
+            "polymarket_wallet_position_tick_size",
+            "Minimum tick size of the position's market outcome",
+        ),
+        (
             "polymarket_wallet_all_time_realized_pnl_usdc",
             "All-time realized profit or loss in USDC, including closed position history",
         ),
@@ -452,7 +497,7 @@ fn render_wallet_metrics(
     }
 
     for position in positions {
-        if position.redeemable || position.status == "CLOSED" {
+        if !is_open_position(position) {
             continue;
         }
 
@@ -526,6 +571,14 @@ fn render_wallet_metrics(
             "polymarket_wallet_position_realized_pnl_usdc{{{}}} {}",
             labels, position.realized_pnl
         );
+        if let Some(book) = books.get(&position.asset) {
+            if let Some(v) = book.spread {
+                let _ = writeln!(out, "polymarket_wallet_position_spread{{{}}} {}", labels, v);
+            }
+            if let Some(v) = book.tick_size {
+                let _ = writeln!(out, "polymarket_wallet_position_tick_size{{{}}} {}", labels, v);
+            }
+        }
     }
 
     if let Some(realized_pnl) = all_time_realized_pnl {

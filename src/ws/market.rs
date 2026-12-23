@@ -13,7 +13,7 @@ use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::{connect_async, MaybeTlsStream, WebSocketStream};
 use tracing::{debug, error, info, warn};
 
-use crate::state::SlugRegistry;
+use crate::state::{spread, SlugRegistry};
 
 const WS_URL: &str = "wss://ws-subscriptions-clob.polymarket.com/ws/market";
 const HEARTBEAT_INTERVAL: Duration = Duration::from_secs(10);
@@ -246,7 +246,7 @@ fn apply_ws_event(event: &WsEvent, token_state: &mut crate::state::TokenState) {
                     .reduce(f64::min);
             }
             if let (Some(bid), Some(ask)) = (token_state.best_bid, token_state.best_ask) {
-                token_state.spread = Some(ask - bid);
+                token_state.spread = Some(spread(bid, ask));
             }
         }
         "best_bid_ask" => {

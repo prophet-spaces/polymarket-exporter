@@ -99,3 +99,39 @@ tests:
       - eval_time: 1m
         alertname: WalletPositionLostAllValue
         exp_alerts: []
+
+  - name: spread swing alerts only on a fast move, not on a steady wide spread
+    interval: 5m
+    input_series:
+      - series: 'polymarket_wallet_position_spread{wallet="0xwallet",condition_id="swing",token_id="yes",question="Swing market",outcome="Yes"}'
+        values: '0.002 0.002 0.010 0.010 0.010 0.010'
+      - series: 'polymarket_wallet_position_tick_size{wallet="0xwallet",condition_id="swing",token_id="yes",question="Swing market",outcome="Yes"}'
+        values: '0.001x5'
+      - series: 'polymarket_wallet_position_spread{wallet="0xwallet",condition_id="edge",token_id="yes",question="Edge market",outcome="Yes"}'
+        values: '0.002 0.002 0.007 0.007 0.007 0.007'
+      - series: 'polymarket_wallet_position_tick_size{wallet="0xwallet",condition_id="edge",token_id="yes",question="Edge market",outcome="Yes"}'
+        values: '0.001x5'
+      - series: 'polymarket_wallet_position_spread{wallet="0xwallet",condition_id="thin",token_id="yes",question="Thin market",outcome="Yes"}'
+        values: '0.020x5'
+      - series: 'polymarket_wallet_position_tick_size{wallet="0xwallet",condition_id="thin",token_id="yes",question="Thin market",outcome="Yes"}'
+        values: '0.001x5'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: WalletMarketSpreadSwing
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: WalletMarketSpreadSwing
+        exp_alerts:
+          - exp_labels:
+              wallet: 0xwallet
+              condition_id: swing
+              token_id: "yes"
+              question: Swing market
+              outcome: "Yes"
+              severity: warning
+            exp_annotations:
+              summary: Market spread swing for 0xwallet
+              description: 'Swing market (Yes) spread moved 8 ticks in the last 15 minutes (threshold: 5).'
+      - eval_time: 25m
+        alertname: WalletMarketSpreadSwing
+        exp_alerts: []

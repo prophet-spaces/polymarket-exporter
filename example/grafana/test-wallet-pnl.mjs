@@ -17,7 +17,7 @@ const [walletPnl] = exprs(106).map(expr => resolve(expr));
 const [dataFrom, dataTo] = exprs(107).map(expr => resolve(expr));
 const query = result => resolve(table, result);
 for (const expr of [query(), walletPnl, dataFrom, dataTo]) assert(!expr.includes('$'), 'unresolved dashboard variable');
-assert.equal(dashboard.panels.length, 8);
+assert.equal(dashboard.panels.length, 9);
 assert.deepEqual(dashboard.templating.list.map(variable => variable.name), ['wallet', 'result']);
 
 const scope = 'job="polymarket-wallet",instance="test-wallet",wallet="test-wallet"';
