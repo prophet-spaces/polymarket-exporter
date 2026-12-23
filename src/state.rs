@@ -18,6 +18,10 @@ pub struct TokenState {
     pub fee_rate_bps: Option<i64>,
 }
 
+pub fn spread(bid: f64, ask: f64) -> f64 {
+    ((ask - bid) * 1e6).round() / 1e6
+}
+
 #[derive(Debug, Clone)]
 pub struct MarketMeta {
     pub question: String,

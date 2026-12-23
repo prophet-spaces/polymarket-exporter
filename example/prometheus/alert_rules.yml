@@ -22,19 +22,17 @@ groups:
             Outcome "{{ $labels.outcome }}" moved by
             {{ $value | printf "%.4f" }} in the last 15 minutes.
 
-      # Fires when bid-ask spread exceeds 2 ticks for 5 minutes.
-      # Normalises by tick_size so the threshold works across markets
-      # (e.g. 0.01-cent and 0.1-cent tick sizes).
-      - alert: MarketWideSpread
-        expr: (polymarket_market_spread / polymarket_market_tick_size) > 2
-        for: 5m
+      # Fires when the bid-ask spread moves more than 5 ticks within 15 minutes.
+      - alert: MarketSpreadSwing
+        expr: round((max_over_time(polymarket_market_spread[15m]) - min_over_time(polymarket_market_spread[15m])) / polymarket_market_tick_size) > 5
+        for: 0m
         labels:
           severity: warning
         annotations:
-          summary: "Wide spread on {{ $labels.question }}"
+          summary: "Spread swing on {{ $labels.question }}"
           description: >-
-            Outcome "{{ $labels.outcome }}" spread is
-            {{ $value | printf "%.0f" }} ticks (threshold: 2).
+            Outcome "{{ $labels.outcome }}" spread moved
+            {{ $value | printf "%.0f" }} ticks in the last 15 minutes (threshold: 5).
 
       # Fires on large open interest swing (>$100k in 15 minutes).
       - alert: MarketLargeOpenInterestChange
@@ -111,17 +109,17 @@ groups:
             {{ $labels.question }} ({{ $labels.outcome }}) has no current value
             despite a positive initial trade.
 
-      # Fires when an open wallet position's market has a spread wider than 2 ticks for 5 minutes.
-      - alert: WalletMarketWideSpread
-        expr: (polymarket_wallet_position_shares > 0) and on (question, outcome, token_id) ((polymarket_market_spread / polymarket_market_tick_size) > 2)
-        for: 5m
+      # Fires when an open wallet position's market spread moves more than 5 ticks within 15 minutes.
+      - alert: WalletMarketSpreadSwing
+        expr: round((max_over_time(polymarket_wallet_position_spread[15m]) - min_over_time(polymarket_wallet_position_spread[15m])) / polymarket_wallet_position_tick_size) > 5
+        for: 0m
         labels:
           severity: warning
         annotations:
-          summary: "Wide market spread for {{ $labels.wallet }}"
+          summary: "Market spread swing for {{ $labels.wallet }}"
           description: >-
-            {{ $labels.question }} ({{ $labels.outcome }}) has a spread wider
-            than 2 ticks.
+            {{ $labels.question }} ({{ $labels.outcome }}) spread moved
+            {{ $value | printf "%.0f" }} ticks in the last 15 minutes (threshold: 5).
 
       # Fires when open interest changes by more than $100k on a wallet's market.
       - alert: WalletMarketLargeOpenInterestChange

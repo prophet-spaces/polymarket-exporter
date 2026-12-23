@@ -231,9 +231,51 @@
       ]
     },
     {
+      "title": "Market Spread Swing (15m)",
+      "description": "How far the spread moved in the last 15 minutes, in ticks (highest minus lowest spread). A fast move means volatility; a spread that stays wide shows 0. The MarketSpreadSwing alert fires above 5 ticks.",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 24, "x": 0, "y": 23 },
+      "datasource": { "type": "prometheus", "uid": "" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "stepAfter",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "spanNulls": true,
+            "axisSoftMax": 10,
+            "thresholdsStyle": { "mode": "dashed" }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 5 }
+            ]
+          },
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["last", "max"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "expr": "round((max_over_time(polymarket_market_spread{instance=~\"$instance\"}[15m]) - min_over_time(polymarket_market_spread{instance=~\"$instance\"}[15m])) / polymarket_market_tick_size{instance=~\"$instance\"})",
+          "legendFormat": "{{ question }} — {{ outcome }}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
       "title": "Market Open Interest",
       "type": "stat",
-      "gridPos": { "h": 4, "w": 24, "x": 0, "y": 23 },
+      "gridPos": { "h": 4, "w": 24, "x": 0, "y": 30 },
       "datasource": { "type": "prometheus", "uid": "" },
       "fieldConfig": {
         "defaults": {
@@ -271,7 +313,7 @@
       "repeat": "outcome",
       "repeatDirection": "h",
       "maxPerRow": 2,
-      "gridPos": { "h": 4, "w": 24, "x": 0, "y": 27 },
+      "gridPos": { "h": 4, "w": 24, "x": 0, "y": 34 },
       "datasource": { "type": "prometheus", "uid": "" },
       "fieldConfig": {
         "defaults": {
@@ -309,7 +351,7 @@
       "repeat": "outcome",
       "repeatDirection": "h",
       "maxPerRow": 2,
-      "gridPos": { "h": 12, "w": 24, "x": 0, "y": 31 },
+      "gridPos": { "h": 12, "w": 24, "x": 0, "y": 38 },
       "datasource": { "type": "prometheus", "uid": "" },
       "fieldConfig": {
         "defaults": {
