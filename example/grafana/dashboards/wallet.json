@@ -486,10 +486,49 @@
       }]
     },
     {
+      "title": "Wallet Position Spread (ticks)",
+      "description": "Bid-ask spread of each open position's market in ticks. The WalletMarketSpreadSwing alert fires when a spread moves more than 5 ticks within 15 minutes.",
+      "type": "timeseries",
+      "gridPos": { "h": 12, "w": 24, "x": 0, "y": 35 },
+      "datasource": { "type": "prometheus", "uid": "" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "stepAfter",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "spanNulls": true,
+            "thresholdsStyle": { "mode": "dashed" }
+          },
+          "decimals": 0,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 2 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["last", "max"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [{
+        "expr": "polymarket_wallet_position_spread{instance=~\"$wallet\"} / polymarket_wallet_position_tick_size{instance=~\"$wallet\"}",
+        "legendFormat": "{{ question }} — {{ outcome }}",
+        "refId": "A"
+      }]
+    },
+    {
       "title": "Wallet Positions",
       "description": "Every open position for the selected wallet. Unrealized gain is current value minus traded amount.",
       "type": "table",
-      "gridPos": { "h": 38, "w": 24, "x": 0, "y": 35 },
+      "gridPos": { "h": 38, "w": 24, "x": 0, "y": 47 },
       "datasource": { "type": "prometheus", "uid": "" },
       "fieldConfig": {
         "defaults": {},

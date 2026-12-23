@@ -4,30 +4,6 @@ rule_files:
 evaluation_interval: 1m
 
 tests:
-  - name: wide spread alerts only for an open wallet position
-    interval: 1m
-    input_series:
-      - series: 'polymarket_wallet_position_shares{wallet="0xwallet",condition_id="wide-spread",token_id="yes",question="Wide spread market",outcome="Yes"}'
-        values: '10 10 10 10 10 10'
-      - series: 'polymarket_market_spread{question="Wide spread market",outcome="Yes",token_id="yes"}'
-        values: '0.03 0.03 0.03 0.03 0.03 0.03'
-      - series: 'polymarket_market_tick_size{question="Wide spread market",outcome="Yes",token_id="yes"}'
-        values: '0.01 0.01 0.01 0.01 0.01 0.01'
-    alert_rule_test:
-      - eval_time: 5m
-        alertname: WalletMarketWideSpread
-        exp_alerts:
-          - exp_labels:
-              wallet: 0xwallet
-              condition_id: wide-spread
-              token_id: "yes"
-              question: Wide spread market
-              outcome: "Yes"
-              severity: warning
-            exp_annotations:
-              summary: Wide market spread for 0xwallet
-              description: Wide spread market (Yes) has a spread wider than 2 ticks.
-
   - name: large open-interest change alerts for an open wallet position
     interval: 1m
     input_series:
@@ -93,3 +69,37 @@ tests:
             exp_annotations:
               summary: Sustained market price drift for 0xwallet
               description: Drifting market (Yes) is drifting faster than 0.001 per second.
+
+  - name: market spread swing alerts only on a fast move, not on a steady wide spread
+    interval: 5m
+    input_series:
+      - series: 'polymarket_market_spread{question="Swing market",outcome="Yes",token_id="swing"}'
+        values: '0.002 0.002 0.010 0.010 0.010 0.010'
+      - series: 'polymarket_market_tick_size{question="Swing market",outcome="Yes",token_id="swing"}'
+        values: '0.001x5'
+      - series: 'polymarket_market_spread{question="Edge market",outcome="Yes",token_id="edge"}'
+        values: '0.002 0.002 0.007 0.007 0.007 0.007'
+      - series: 'polymarket_market_tick_size{question="Edge market",outcome="Yes",token_id="edge"}'
+        values: '0.001x5'
+      - series: 'polymarket_market_spread{question="Thin market",outcome="Yes",token_id="thin"}'
+        values: '0.020x5'
+      - series: 'polymarket_market_tick_size{question="Thin market",outcome="Yes",token_id="thin"}'
+        values: '0.001x5'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: MarketSpreadSwing
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: MarketSpreadSwing
+        exp_alerts:
+          - exp_labels:
+              question: Swing market
+              outcome: "Yes"
+              token_id: swing
+              severity: warning
+            exp_annotations:
+              summary: Spread swing on Swing market
+              description: 'Outcome "Yes" spread moved 8 ticks in the last 15 minutes (threshold: 5).'
+      - eval_time: 25m
+        alertname: MarketSpreadSwing
+        exp_alerts: []

@@ -11,7 +11,6 @@ const CLOB_BASE: &str = "https://clob.polymarket.com";
 pub struct OrderBookSummary {
     #[allow(dead_code)]
     pub market: String,
-    #[allow(dead_code)]
     pub asset_id: String,
     pub bids: Vec<OrderLevel>,
     pub asks: Vec<OrderLevel>,
@@ -99,6 +98,39 @@ impl ClobClient {
         }
 
         resp.json().await.context("failed to deserialize orderbook")
+    }
+
+    pub async fn get_books(&self, token_ids: &[&str]) -> Result<Vec<OrderBookSummary>> {
+        let mut books = Vec::new();
+        for chunk in token_ids.chunks(500) {
+            self.rate_limiter.acquire("clob", "books").await;
+
+            let body: Vec<_> = chunk
+                .iter()
+                .map(|id| serde_json::json!({ "token_id": id }))
+                .collect();
+            let url = format!("{}/books", self.base_url);
+            let resp = self
+                .http
+                .post(&url)
+                .json(&body)
+                .send()
+                .await
+                .context("failed to request CLOB orderbooks")?;
+
+            let status = resp.status();
+            if !status.is_success() {
+                let body = resp.text().await.unwrap_or_default();
+                anyhow::bail!("CLOB /books returned {}: {}", status, body);
+            }
+
+            let chunk_books: Vec<OrderBookSummary> = resp
+                .json()
+                .await
+                .context("failed to deserialize orderbooks")?;
+            books.extend(chunk_books);
+        }
+        Ok(books)
     }
 
     pub async fn get_last_trade_price(&self, token_id: &str) -> Result<Option<f64>> {
