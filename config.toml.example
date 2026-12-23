@@ -14,6 +14,7 @@ slug_resolution_ttl_secs = 3600
 
 # [rate_limits.clob]
 # book = { max_requests = 1500, window_secs = 10 }
+# books = { max_requests = 500, window_secs = 10 }
 # fee_rate = { max_requests = 200, window_secs = 10 }
 # Conservative exporter limit; Polymarket does not list a dedicated limit for this endpoint.
 # last_trade_price = { max_requests = 200, window_secs = 10 }

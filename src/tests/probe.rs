@@ -70,6 +70,7 @@ fn render_wallet_metrics_has_position_values() {
         "0x0123456789abcdef0123456789abcdef01234567",
         &positions,
         Some(12.5),
+        &HashMap::new(),
     );
 
     assert!(out.contains("# HELP polymarket_wallet_position_current_value_usdc"));
@@ -93,6 +94,58 @@ fn render_wallet_metrics_has_position_values() {
         "polymarket_wallet_all_time_realized_pnl_usdc{wallet=\"0x0123456789abcdef0123456789abcdef01234567\"} 12.5"
     ));
     assert!(out.contains(" 1.5"));
+}
+
+#[test]
+fn render_wallet_metrics_exports_position_spread_from_book() {
+    use crate::api::clob::{OrderBookSummary, OrderLevel};
+    let level = |price: &str| OrderLevel {
+        price: price.to_string(),
+        size: "10".to_string(),
+    };
+    let book = OrderBookSummary {
+        market: "0xcondition".to_string(),
+        asset_id: "token-1".to_string(),
+        bids: vec![level("0.029"), level("0.030")],
+        asks: vec![level("0.033"), level("0.032")],
+        min_order_size: Some("5".to_string()),
+        tick_size: Some("0.001".to_string()),
+    };
+    let ts = token_state_from_book(&book);
+    assert_eq!(ts.spread, Some(0.002));
+    assert_eq!(ts.spread.unwrap() / ts.tick_size.unwrap(), 2.0);
+
+    let position = Position {
+        asset: "token-1".to_string(),
+        condition_id: "0xcondition".to_string(),
+        size: 10.0,
+        avg_price: 0.5,
+        initial_value: 5.0,
+        current_value: 6.5,
+        cash_pnl: 1.5,
+        percent_pnl: 25.0,
+        realized_pnl: 0.0,
+        cur_price: 0.65,
+        redeemable: false,
+        title: "Q".to_string(),
+        outcome: "Yes".to_string(),
+        event_id: "1".to_string(),
+        event_slug: "e".to_string(),
+        status: "OPEN".to_string(),
+        first_entry_at: 0,
+        last_event_at: 0,
+    };
+    let no_book = Position {
+        asset: "token-2".to_string(),
+        ..position.clone()
+    };
+    let books = HashMap::from([("token-1".to_string(), ts)]);
+    let out = render_wallet_metrics("w", &[position, no_book], None, &books);
+
+    let labels = r#"wallet="w",condition_id="0xcondition",token_id="token-1",question="Q",outcome="Yes""#;
+    assert!(out.contains(&format!("polymarket_wallet_position_spread{{{labels}}} 0.002\n")));
+    assert!(out.contains(&format!("polymarket_wallet_position_tick_size{{{labels}}} 0.001\n")));
+    assert!(!out.contains(r#"polymarket_wallet_position_spread{wallet="w",condition_id="0xcondition",token_id="token-2""#));
 }
 
 #[test]
@@ -122,6 +175,7 @@ fn render_wallet_metrics_excludes_redeemable_positions() {
         "0x0123456789abcdef0123456789abcdef01234567",
         &positions,
         Some(12.5),
+        &HashMap::new(),
     );
 
     assert!(!out
@@ -176,7 +230,7 @@ fn market_pnl_splits_markets_in_one_event_and_keeps_closed_and_redeemable_positi
         redeemable: true,
         ..position.clone()
     };
-    let out = render_wallet_metrics("wallet", &[position, closed.clone(), redeemable], None);
+    let out = render_wallet_metrics("wallet", &[position, closed.clone(), redeemable], None, &HashMap::new());
     let a = "wallet=\"wallet\",event_id=\"123\",event_slug=\"same-event\",condition_id=\"market-a\",question=\"Question A\"";
     let b = "wallet=\"wallet\",event_id=\"123\",event_slug=\"same-event\",condition_id=\"market-b\",question=\"Question B\"";
     for (labels, realized, unrealized, total) in [(a, 3, 3, 6), (b, -4, 0, -4)] {
@@ -205,7 +259,7 @@ fn market_pnl_splits_markets_in_one_event_and_keeps_closed_and_redeemable_positi
 
 #[test]
 fn empty_wallet_still_exports_complete_snapshot() {
-    let out = render_wallet_metrics("wallet", &[], None);
+    let out = render_wallet_metrics("wallet", &[], None, &HashMap::new());
     assert!(out.contains("polymarket_wallet_pnl_snapshot_complete{wallet=\"wallet\"} 1\n"));
     assert!(!out
         .lines()
