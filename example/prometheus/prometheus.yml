@@ -18,7 +18,7 @@ scrape_configs:
     scrape_timeout: 60s
     static_configs:
       - targets:
-          - will-jesus-christ-return-before-2027          # https://polymarket.com/event/will-jesus-christ-return-before-2027
+          - will-jesus-christ-return-before-2028          # https://polymarket.com/event/will-jesus-christ-return-before-2028
           - will-china-invade-taiwan-by-december-31-2027  # https://polymarket.com/event/will-china-invade-taiwan-by-december-31-2027
     relabel_configs:
       - source_labels: [__address__]

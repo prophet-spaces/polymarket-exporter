@@ -13,6 +13,14 @@ docker compose up -d
 ./backfill.sh --address <wallet-address>
 ```
 
+### Market dashboard
+
+![grafana-market-dashboard](image/grafana-market-dashboard.png)
+
+### Wallet dashboard
+
+![grafana-wallet-dashboard](image/grafana-wallet-dashboard.png)
+
 ## Run standalone
 
 ```bash
