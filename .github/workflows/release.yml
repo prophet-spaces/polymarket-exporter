@@ -110,6 +110,7 @@ jobs:
       - name: Download artifacts
         uses: actions/download-artifact@v4
         with:
+          pattern: polymarket-exporter-*
           merge-multiple: true
 
       - name: Create GitHub Release
