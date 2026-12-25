@@ -23,6 +23,7 @@ For Telegram alerts, set `TELEGRAM_BOT_TOKEN` (from [@BotFather](https://t.me/Bo
 
 - Markets and wallets to scrape: `targets` in [`prometheus/prometheus.yml`](prometheus/prometheus.yml).
 - Alert rules: [`prometheus/alert_rules.yml`](prometheus/alert_rules.yml).
+- Watchdog: an alert that always fires and is sent to Telegram every hour, so silence means alerting is broken. Set `WATCHDOG_ENABLED=false` in `.env` to turn it off.
 
 ## Backfill wallet history
 

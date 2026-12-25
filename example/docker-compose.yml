@@ -39,14 +39,17 @@ services:
       - |
         export TELEGRAM_BOT_TOKEN=$${TELEGRAM_BOT_TOKEN}
         export TELEGRAM_CHAT_ID=$${TELEGRAM_CHAT_ID}
+        [ "$$WATCHDOG_ENABLED" = false ] && WATCHDOG_RECEIVER=blackhole || WATCHDOG_RECEIVER=telegram
         cat /etc/alertmanager/alertmanager.yml.tmpl | \
           sed "s|\$${TELEGRAM_BOT_TOKEN}|$$TELEGRAM_BOT_TOKEN|g" | \
-          sed "s|\$${TELEGRAM_CHAT_ID}|$$TELEGRAM_CHAT_ID|g" \
+          sed "s|\$${TELEGRAM_CHAT_ID}|$$TELEGRAM_CHAT_ID|g" | \
+          sed "s|\$${WATCHDOG_RECEIVER}|$$WATCHDOG_RECEIVER|g" \
           > /tmp/alertmanager.yml
         exec /bin/alertmanager --config.file=/tmp/alertmanager.yml
     environment:
       - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
       - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID}
+      - WATCHDOG_ENABLED=${WATCHDOG_ENABLED:-true}
     volumes:
       - ./alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml.tmpl:ro
     ports:

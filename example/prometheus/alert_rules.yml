@@ -197,6 +197,16 @@ groups:
 ### Exporter alerts
   - name: polymarket_exporter_health
     rules:
+      - alert: Watchdog
+        expr: vector(1)
+        labels:
+          severity: info
+        annotations:
+          summary: "Alerting pipeline is working"
+          description: >-
+            This alert always fires. If these messages stop, Prometheus or
+            Alertmanager is down.
+
       - alert: ExporterMarketProbeFailing
         expr: up{job="polymarket-market"} == 0
         for: 2m
