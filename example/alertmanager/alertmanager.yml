@@ -7,8 +7,14 @@ route:
   group_interval: 5m
   repeat_interval: 4h
   receiver: telegram
+  routes:
+    - matchers:
+        - alertname="Watchdog"
+      receiver: ${WATCHDOG_RECEIVER}
+      repeat_interval: 1h
 
 receivers:
+  - name: blackhole
   - name: telegram
     telegram_configs:
       - bot_token: "${TELEGRAM_BOT_TOKEN}"
