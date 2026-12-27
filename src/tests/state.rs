@@ -9,6 +9,7 @@ fn make_slug_state() -> SlugState {
         markets: vec![MarketMeta {
             question: "Will X?".to_string(),
             condition_id: "0xcond1".to_string(),
+            slug: "will-x".to_string(),
             tokens: vec![
                 TokenInfo { token_id: "tok1".to_string(), outcome: "Yes".to_string() },
                 TokenInfo { token_id: "tok2".to_string(), outcome: "No".to_string() },

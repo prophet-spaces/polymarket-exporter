@@ -24,7 +24,7 @@ tests:
               severity: info
             exp_annotations:
               summary: Large open-interest change for 0xwallet
-              description: Open interest market (Yes) has open-interest movement above 100,000 USDC in 15 minutes.
+              description: Open-interest movement above 100,000 USDC in 15 minutes.
 
   - name: high market volatility alerts for an open wallet position
     interval: 10s
@@ -46,7 +46,7 @@ tests:
               severity: info
             exp_annotations:
               summary: High market volatility for 0xwallet
-              description: Volatile market (Yes) changed price more than 20 times in 5 minutes.
+              description: Price changed more than 20 times in 5 minutes.
 
   - name: sustained market drift alerts for an open wallet position
     interval: 1m
@@ -68,7 +68,7 @@ tests:
               severity: warning
             exp_annotations:
               summary: Sustained market price drift for 0xwallet
-              description: Drifting market (Yes) is drifting faster than 0.001 per second.
+              description: Drifting faster than 0.001 per second.
 
   - name: market spread swing alerts only on a fast move, not on a steady wide spread
     interval: 5m
@@ -98,8 +98,8 @@ tests:
               token_id: swing
               severity: warning
             exp_annotations:
-              summary: Spread swing on Swing market
-              description: 'Outcome "Yes" spread moved 8 ticks in the last 15 minutes (threshold: 5).'
+              summary: Spread swing
+              description: 'Spread moved 8 ticks in the last 15 minutes (threshold: 5).'
       - eval_time: 25m
         alertname: MarketSpreadSwing
         exp_alerts: []

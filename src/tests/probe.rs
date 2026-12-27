@@ -1,5 +1,5 @@
 use super::*;
-use crate::api::data::{Holder, Position};
+use crate::api::data::{Holder, OpenInterest, Position};
 use crate::api::gamma::TokenInfo;
 use crate::config::CacheConfig;
 use crate::state::{MarketMeta, SlugRegistry, SlugState, TokenState};
@@ -62,6 +62,7 @@ fn render_wallet_metrics_has_position_values() {
         outcome: "Yes".to_string(),
         event_id: "123".to_string(),
         event_slug: "will-it-happen".to_string(),
+        slug: "will-it-happen-market".to_string(),
         status: "OPEN".to_string(),
         first_entry_at: 100,
         last_event_at: 200,
@@ -76,6 +77,9 @@ fn render_wallet_metrics_has_position_values() {
     assert!(out.contains("# HELP polymarket_wallet_position_current_value_usdc"));
     assert!(out.contains("polymarket_wallet_position_shares{"));
     assert!(out.contains("token_id=\"token-1\""));
+    assert!(out.contains(
+        "polymarket_wallet_position_current_price{wallet=\"0x0123456789abcdef0123456789abcdef01234567\",condition_id=\"0xcondition\",token_id=\"token-1\",question=\"Will it happen?\",outcome=\"Yes\",market_slug=\"will-it-happen-market\"} 0.65\n"
+    ));
     assert!(out.contains("polymarket_wallet_position_cash_pnl_usdc"));
     assert!(out.contains("polymarket_wallet_position_average_price{") && out.contains(" 0.5"));
     assert!(out.contains("polymarket_wallet_position_traded_usdc{") && out.contains(" 5"));
@@ -131,6 +135,7 @@ fn render_wallet_metrics_exports_position_spread_from_book() {
         outcome: "Yes".to_string(),
         event_id: "1".to_string(),
         event_slug: "e".to_string(),
+        slug: "q-market".to_string(),
         status: "OPEN".to_string(),
         first_entry_at: 0,
         last_event_at: 0,
@@ -142,7 +147,7 @@ fn render_wallet_metrics_exports_position_spread_from_book() {
     let books = HashMap::from([("token-1".to_string(), ts)]);
     let out = render_wallet_metrics("w", &[position, no_book], None, &books);
 
-    let labels = r#"wallet="w",condition_id="0xcondition",token_id="token-1",question="Q",outcome="Yes""#;
+    let labels = r#"wallet="w",condition_id="0xcondition",token_id="token-1",question="Q",outcome="Yes",market_slug="q-market""#;
     assert!(out.contains(&format!("polymarket_wallet_position_spread{{{labels}}} 0.002\n")));
     assert!(out.contains(&format!("polymarket_wallet_position_tick_size{{{labels}}} 0.001\n")));
     assert!(!out.contains(r#"polymarket_wallet_position_spread{wallet="w",condition_id="0xcondition",token_id="token-2""#));
@@ -166,6 +171,7 @@ fn render_wallet_metrics_excludes_redeemable_positions() {
         outcome: "No".to_string(),
         event_id: "123".to_string(),
         event_slug: "settled-event".to_string(),
+        slug: "settled-market".to_string(),
         status: "REDEEMABLE".to_string(),
         first_entry_at: 100,
         last_event_at: 200,
@@ -205,6 +211,7 @@ fn market_pnl_splits_markets_in_one_event_and_keeps_closed_and_redeemable_positi
         outcome: "Yes".into(),
         event_id: "123".into(),
         event_slug: "same-event".into(),
+        slug: "question-a".into(),
         status: "OPEN".into(),
         first_entry_at: 100,
         last_event_at: 200,
@@ -290,6 +297,7 @@ async fn render_market_metrics_has_help_type_headers() {
         vec![MarketMeta {
             question: "Q".to_string(),
             condition_id: "0xc".to_string(),
+            slug: "q".to_string(),
             tokens: vec![TokenInfo {
                 token_id: "t1".to_string(),
                 outcome: "Yes".to_string(),
@@ -311,11 +319,12 @@ async fn render_market_metrics_has_help_type_headers() {
 
 #[tokio::test]
 async fn render_market_metrics_all_token_fields() {
-    let state = SlugState::new_for_test(
+    let mut state = SlugState::new_for_test(
         "test",
         vec![MarketMeta {
             question: "Will it?".to_string(),
             condition_id: "0xc".to_string(),
+            slug: "q".to_string(),
             tokens: vec![TokenInfo {
                 token_id: "t1".to_string(),
                 outcome: "Yes".to_string(),
@@ -334,6 +343,10 @@ async fn render_market_metrics_all_token_fields() {
             },
         )]),
     );
+    state.set_open_interest(vec![OpenInterest {
+        market: "0xc".to_string(),
+        value: Some(1000.0),
+    }]);
     let reg = make_registry_with_state("s", state);
     let out = render_market_metrics("s", &reg).await;
 
@@ -346,6 +359,12 @@ async fn render_market_metrics_all_token_fields() {
     assert!(out.contains("polymarket_market_fee_rate_bps{"));
     assert!(out.contains("0.45"));
     assert!(out.contains("0.55"));
+    assert!(out.contains(
+        "polymarket_market_last_trade_price{question=\"Will it?\",outcome=\"Yes\",token_id=\"t1\",market_slug=\"q\"} 0.5\n"
+    ));
+    assert!(out.contains(
+        "polymarket_market_open_interest{question=\"Will it?\",condition_id=\"0xc\",market_slug=\"q\"} 1000\n"
+    ));
 }
 
 #[tokio::test]
@@ -357,6 +376,7 @@ async fn render_market_metrics_top_holders_rank() {
         vec![MarketMeta {
             question: "Q".to_string(),
             condition_id: "0xc".to_string(),
+            slug: "q".to_string(),
             tokens: vec![TokenInfo {
                 token_id: "t1".to_string(),
                 outcome: "Yes".to_string(),

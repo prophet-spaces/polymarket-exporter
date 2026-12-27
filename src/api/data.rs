@@ -44,6 +44,8 @@ pub struct Position {
     pub outcome: String,
     pub event_id: String,
     pub event_slug: String,
+    #[serde(default)]
+    pub slug: String,
     pub status: String,
     pub first_entry_at: i64,
     pub last_event_at: i64,
