@@ -120,6 +120,7 @@ const POSITION_JSON: &str = r#"{
         "outcome": "Yes",
         "event_id": "123",
         "event_slug": "will-it-happen",
+        "slug": "will-it-happen-market",
         "status": "OPEN",
         "first_entry_at": 100,
         "last_event_at": 200
@@ -140,7 +141,15 @@ fn serde_position() {
     assert_eq!(position.realized_pnl, 0.25);
     assert!(!position.redeemable);
     assert_eq!(position.event_id, "123");
+    assert_eq!(position.slug, "will-it-happen-market");
     assert_eq!(position.first_entry_at, 100);
+}
+
+#[test]
+fn serde_position_without_slug_uses_empty_slug() {
+    let json = POSITION_JSON.replace(r#""slug": "will-it-happen-market","#, "");
+    let position: Position = serde_json::from_str(&json).unwrap();
+    assert_eq!(position.slug, "");
 }
 
 #[test]

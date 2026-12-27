@@ -17,10 +17,9 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "Large price movement on {{ $labels.question }}"
+          summary: "Large price movement"
           description: >-
-            Outcome "{{ $labels.outcome }}" moved by
-            {{ $value | printf "%.4f" }} in the last 15 minutes.
+            Moved by {{ $value | printf "%.4f" }} in the last 15 minutes.
 
       # Fires when the bid-ask spread moves more than 5 ticks within 15 minutes.
       - alert: MarketSpreadSwing
@@ -29,10 +28,9 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "Spread swing on {{ $labels.question }}"
+          summary: "Spread swing"
           description: >-
-            Outcome "{{ $labels.outcome }}" spread moved
-            {{ $value | printf "%.0f" }} ticks in the last 15 minutes (threshold: 5).
+            Spread moved {{ $value | printf "%.0f" }} ticks in the last 15 minutes (threshold: 5).
 
       # Fires on large open interest swing (>$100k in 15 minutes).
       - alert: MarketLargeOpenInterestChange
@@ -41,7 +39,7 @@ groups:
         labels:
           severity: info
         annotations:
-          summary: "Large OI change on {{ $labels.question }}"
+          summary: "Large OI change"
           description: >-
             Open interest changed by {{ $value | printf "%.0f" }}
             in the last 15 minutes.
@@ -53,10 +51,9 @@ groups:
         labels:
           severity: info
         annotations:
-          summary: "High volatility on {{ $labels.question }}"
+          summary: "High volatility"
           description: >-
-            Outcome "{{ $labels.outcome }}" price changed
-            {{ $value | printf "%.0f" }} times in the last 5 minutes.
+            Price changed {{ $value | printf "%.0f" }} times in the last 5 minutes.
 
       # Fires when price drifts steadily for 5+ minutes.
       - alert: MarketSustainedPriceDrift
@@ -65,10 +62,9 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "Sustained price drift on {{ $labels.question }}"
+          summary: "Sustained price drift"
           description: >-
-            Outcome "{{ $labels.outcome }}" drifting at
-            {{ $value | printf "%.6f" }} per second over 10 minutes.
+            Drifting at {{ $value | printf "%.6f" }} per second over 10 minutes.
 
 ### Wallet address monitoring
   - name: polymarket_wallet_alerts
@@ -82,8 +78,7 @@ groups:
         annotations:
           summary: "Large position price movement for {{ $labels.wallet }}"
           description: >-
-            {{ $labels.question }} ({{ $labels.outcome }}) moved by
-            {{ $value | printf "%.4f" }} in the last 15 minutes.
+            Moved by {{ $value | printf "%.4f" }} in the last 15 minutes.
 
       # Fires when a position price falls by more than 5 cents within 15 minutes.
       - alert: WalletLargePositionPriceDownside
@@ -94,8 +89,7 @@ groups:
         annotations:
           summary: "Large position price drop for {{ $labels.wallet }}"
           description: >-
-            {{ $labels.question }} ({{ $labels.outcome }}) fell by
-            {{ $value | printf "%.4f" }} in the last 15 minutes.
+            Fell by {{ $value | printf "%.4f" }} in the last 15 minutes.
 
       # Fires while an unresolved position has lost its entire value.
       - alert: WalletPositionLostAllValue
@@ -106,8 +100,7 @@ groups:
         annotations:
           summary: "Position lost all value for {{ $labels.wallet }}"
           description: >-
-            {{ $labels.question }} ({{ $labels.outcome }}) has no current value
-            despite a positive initial trade.
+            No current value despite a positive initial trade.
 
       # Fires when an open wallet position's market spread moves more than 5 ticks within 15 minutes.
       - alert: WalletMarketSpreadSwing
@@ -118,8 +111,7 @@ groups:
         annotations:
           summary: "Market spread swing for {{ $labels.wallet }}"
           description: >-
-            {{ $labels.question }} ({{ $labels.outcome }}) spread moved
-            {{ $value | printf "%.0f" }} ticks in the last 15 minutes (threshold: 5).
+            Spread moved {{ $value | printf "%.0f" }} ticks in the last 15 minutes (threshold: 5).
 
       # Fires when open interest changes by more than $100k on a wallet's market.
       - alert: WalletMarketLargeOpenInterestChange
@@ -130,8 +122,7 @@ groups:
         annotations:
           summary: "Large open-interest change for {{ $labels.wallet }}"
           description: >-
-            {{ $labels.question }} ({{ $labels.outcome }}) has open-interest
-            movement above 100,000 USDC in 15 minutes.
+            Open-interest movement above 100,000 USDC in 15 minutes.
 
       # Fires when a wallet's market price changes more than 20 times in 5 minutes.
       - alert: WalletMarketHighVolatility
@@ -142,8 +133,7 @@ groups:
         annotations:
           summary: "High market volatility for {{ $labels.wallet }}"
           description: >-
-            {{ $labels.question }} ({{ $labels.outcome }}) changed price more
-            than 20 times in 5 minutes.
+            Price changed more than 20 times in 5 minutes.
 
       # Fires when a wallet's market price drifts steadily for 5 minutes.
       - alert: WalletMarketSustainedPriceDrift
@@ -154,8 +144,7 @@ groups:
         annotations:
           summary: "Sustained market price drift for {{ $labels.wallet }}"
           description: >-
-            {{ $labels.question }} ({{ $labels.outcome }}) is drifting faster
-            than 0.001 per second.
+            Drifting faster than 0.001 per second.
 
       # Fires when cash P&L drops by more than $100 within 6 hours.
       - alert: WalletLargePositionCashLoss
@@ -166,8 +155,7 @@ groups:
         annotations:
           summary: "Large cash loss for {{ $labels.wallet }}"
           description: >-
-            {{ $labels.question }} ({{ $labels.outcome }}) cash P&L fell by
-            {{ $value | printf "%.2f" }} USDC in 6 hours.
+            Cash P&L fell by {{ $value | printf "%.2f" }} USDC in 6 hours.
             (condition: loss > 100 USDC in 6 hours).
 
       # Fires when P&L drops by more than 10 percentage points within 6 hours.
@@ -179,8 +167,7 @@ groups:
         annotations:
           summary: "Large percentage loss for {{ $labels.wallet }}"
           description: >-
-            {{ $labels.question }} ({{ $labels.outcome }}) P&L fell by
-            {{ $value | printf "%.2f" }} percentage points in 6 hours.
+            P&L fell by {{ $value | printf "%.2f" }} percentage points in 6 hours.
             (condition: loss > 10 percentage points in 6 hours).
 
       - alert: WalletProbeFailing

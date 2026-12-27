@@ -360,10 +360,11 @@ async fn render_market_metrics(slug: &str, registry: &SlugRegistry) -> String {
             };
 
             let labels = format!(
-                "question=\"{}\",outcome=\"{}\",token_id=\"{}\"",
+                "question=\"{}\",outcome=\"{}\",token_id=\"{}\",market_slug=\"{}\"",
                 escape_label(q),
                 escape_label(outcome),
                 escape_label(tid),
+                escape_label(&market.slug),
             );
 
             if let Some(v) = ts.best_bid {
@@ -414,9 +415,10 @@ async fn render_market_metrics(slug: &str, registry: &SlugRegistry) -> String {
 
         if let Some(oi) = ss.get_open_interest(cid) {
             let oi_labels = format!(
-                "question=\"{}\",condition_id=\"{}\"",
+                "question=\"{}\",condition_id=\"{}\",market_slug=\"{}\"",
                 escape_label(q),
                 escape_label(cid),
+                escape_label(&market.slug),
             );
             let _ = writeln!(
                 out,
@@ -502,12 +504,13 @@ fn render_wallet_metrics(
         }
 
         let labels = format!(
-            "wallet=\"{}\",condition_id=\"{}\",token_id=\"{}\",question=\"{}\",outcome=\"{}\"",
+            "wallet=\"{}\",condition_id=\"{}\",token_id=\"{}\",question=\"{}\",outcome=\"{}\",market_slug=\"{}\"",
             escape_label(wallet),
             escape_label(&position.condition_id),
             escape_label(&position.asset),
             escape_label(&position.title),
             escape_label(&position.outcome),
+            escape_label(&position.slug),
         );
         let unrealized_gain = position.current_value - position.initial_value;
         let unrealized_gain_ratio = if position.initial_value == 0.0 {

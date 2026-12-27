@@ -26,5 +26,6 @@ receivers:
           {{ if eq .Status "firing" }}🔴 <b>FIRING</b>{{ else }}✅ <b>RESOLVED</b>{{ end }}
           <b>{{ .Labels.alertname }}</b> [{{ .Labels.severity }}]
           {{ .Annotations.summary }}
-          {{ .Annotations.description }}
+          {{ if .Labels.question }}{{ if .Labels.market_slug }}<a href="https://polymarket.com/market/{{ .Labels.market_slug }}">{{ .Labels.question }}</a>{{ else }}{{ .Labels.question }}{{ end }}{{ with .Labels.outcome }} ({{ . }}){{ end }}
+          {{ end }}{{ .Annotations.description }}
           {{ end }}

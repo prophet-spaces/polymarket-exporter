@@ -26,6 +26,7 @@ pub fn spread(bid: f64, ask: f64) -> f64 {
 pub struct MarketMeta {
     pub question: String,
     pub condition_id: String,
+    pub slug: String,
     pub tokens: Vec<TokenInfo>,
 }
 
@@ -155,6 +156,7 @@ impl SlugRegistry {
             .map(|m| MarketMeta {
                 question: m.question.as_deref().unwrap_or("").to_string(),
                 condition_id: m.condition_id.clone(),
+                slug: m.slug.clone().unwrap_or_default(),
                 tokens: clob_tokens
                     .get(&m.condition_id)
                     .cloned()

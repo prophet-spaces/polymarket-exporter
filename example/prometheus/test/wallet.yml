@@ -42,7 +42,7 @@ tests:
               severity: warning
             exp_annotations:
               summary: Large position price drop for 0xwallet
-              description: Falling market (Yes) fell by 0.1100 in the last 15 minutes.
+              description: Fell by 0.1100 in the last 15 minutes.
 
   - name: proposed outcome with zero value still alerts on lost money
     interval: 1m
@@ -64,7 +64,7 @@ tests:
               severity: warning
             exp_annotations:
               summary: Position lost all value for 0xwallet
-              description: Proposed outcome (No) has no current value despite a positive initial trade.
+              description: No current value despite a positive initial trade.
 
   - name: disputed outcome with zero value still alerts on lost money
     interval: 1m
@@ -86,7 +86,7 @@ tests:
               severity: warning
             exp_annotations:
               summary: Position lost all value for 0xwallet
-              description: Disputed outcome (No) has no current value despite a positive initial trade.
+              description: No current value despite a positive initial trade.
 
   - name: settled redeemable position emits no metrics and clears the lost money alert
     interval: 1m
@@ -131,7 +131,7 @@ tests:
               severity: warning
             exp_annotations:
               summary: Market spread swing for 0xwallet
-              description: 'Swing market (Yes) spread moved 8 ticks in the last 15 minutes (threshold: 5).'
+              description: 'Spread moved 8 ticks in the last 15 minutes (threshold: 5).'
       - eval_time: 25m
         alertname: WalletMarketSpreadSwing
         exp_alerts: []
