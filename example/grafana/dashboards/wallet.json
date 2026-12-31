@@ -487,7 +487,7 @@
     },
     {
       "title": "Wallet Position Spread (ticks)",
-      "description": "Bid-ask spread of each open position's market in ticks. The WalletMarketSpreadSwing alert fires when a spread moves more than 5 ticks within 15 minutes.",
+      "description": "Bid-ask spread of each open position's market in ticks. The WalletMarketSpreadSwing alert fires when a spread widens more than 5 ticks above its 15-minute low.",
       "type": "timeseries",
       "gridPos": { "h": 12, "w": 24, "x": 0, "y": 35 },
       "datasource": { "type": "prometheus", "uid": "" },
