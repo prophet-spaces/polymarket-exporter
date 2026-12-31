@@ -100,7 +100,7 @@ tests:
         alertname: WalletPositionLostAllValue
         exp_alerts: []
 
-  - name: spread swing alerts only on a fast move, not on a steady wide spread
+  - name: spread swing alerts only when the spread widens fast, not when it narrows or stays wide
     interval: 5m
     input_series:
       - series: 'polymarket_wallet_position_spread{wallet="0xwallet",condition_id="swing",token_id="yes",question="Swing market",outcome="Yes"}'
@@ -110,6 +110,10 @@ tests:
       - series: 'polymarket_wallet_position_spread{wallet="0xwallet",condition_id="edge",token_id="yes",question="Edge market",outcome="Yes"}'
         values: '0.002 0.002 0.007 0.007 0.007 0.007'
       - series: 'polymarket_wallet_position_tick_size{wallet="0xwallet",condition_id="edge",token_id="yes",question="Edge market",outcome="Yes"}'
+        values: '0.001x5'
+      - series: 'polymarket_wallet_position_spread{wallet="0xwallet",condition_id="tight",token_id="yes",question="Tight market",outcome="Yes"}'
+        values: '0.010 0.010 0.002 0.002 0.002 0.002'
+      - series: 'polymarket_wallet_position_tick_size{wallet="0xwallet",condition_id="tight",token_id="yes",question="Tight market",outcome="Yes"}'
         values: '0.001x5'
       - series: 'polymarket_wallet_position_spread{wallet="0xwallet",condition_id="thin",token_id="yes",question="Thin market",outcome="Yes"}'
         values: '0.020x5'
@@ -131,7 +135,7 @@ tests:
               severity: warning
             exp_annotations:
               summary: Market spread swing for 0xwallet
-              description: 'Spread moved 8 ticks in the last 15 minutes (threshold: 5).'
+              description: 'Spread widened 8 ticks in the last 15 minutes (threshold: 5).'
       - eval_time: 25m
         alertname: WalletMarketSpreadSwing
         exp_alerts: []

@@ -231,8 +231,8 @@
       ]
     },
     {
-      "title": "Market Spread Swing (15m)",
-      "description": "How far the spread moved in the last 15 minutes, in ticks (highest minus lowest spread). A fast move means volatility; a spread that stays wide shows 0. The MarketSpreadSwing alert fires above 5 ticks.",
+      "title": "Market Spread Widening (15m)",
+      "description": "How far the spread widened in the last 15 minutes, in ticks (current spread minus the lowest spread). A spread that narrows or stays wide shows 0. The MarketSpreadSwing alert fires above 5 ticks.",
       "type": "timeseries",
       "gridPos": { "h": 7, "w": 24, "x": 0, "y": 23 },
       "datasource": { "type": "prometheus", "uid": "" },
@@ -266,7 +266,7 @@
       },
       "targets": [
         {
-          "expr": "round((max_over_time(polymarket_market_spread{instance=~\"$instance\"}[15m]) - min_over_time(polymarket_market_spread{instance=~\"$instance\"}[15m])) / polymarket_market_tick_size{instance=~\"$instance\"})",
+          "expr": "round((polymarket_market_spread{instance=~\"$instance\"} - min_over_time(polymarket_market_spread{instance=~\"$instance\"}[15m])) / polymarket_market_tick_size{instance=~\"$instance\"})",
           "legendFormat": "{{ question }} — {{ outcome }}",
           "refId": "A"
         }

@@ -21,16 +21,16 @@ groups:
           description: >-
             Moved by {{ $value | printf "%.4f" }} in the last 15 minutes.
 
-      # Fires when the bid-ask spread moves more than 5 ticks within 15 minutes.
+      # Fires when the bid-ask spread widens more than 5 ticks above its 15-minute low.
       - alert: MarketSpreadSwing
-        expr: round((max_over_time(polymarket_market_spread[15m]) - min_over_time(polymarket_market_spread[15m])) / polymarket_market_tick_size) > 5
+        expr: round((polymarket_market_spread - min_over_time(polymarket_market_spread[15m])) / polymarket_market_tick_size) > 5
         for: 0m
         labels:
           severity: warning
         annotations:
           summary: "Spread swing"
           description: >-
-            Spread moved {{ $value | printf "%.0f" }} ticks in the last 15 minutes (threshold: 5).
+            Spread widened {{ $value | printf "%.0f" }} ticks in the last 15 minutes (threshold: 5).
 
       # Fires on large open interest swing (>$100k in 15 minutes).
       - alert: MarketLargeOpenInterestChange
@@ -102,16 +102,16 @@ groups:
           description: >-
             No current value despite a positive initial trade.
 
-      # Fires when an open wallet position's market spread moves more than 5 ticks within 15 minutes.
+      # Fires when an open wallet position's market spread widens more than 5 ticks above its 15-minute low.
       - alert: WalletMarketSpreadSwing
-        expr: round((max_over_time(polymarket_wallet_position_spread[15m]) - min_over_time(polymarket_wallet_position_spread[15m])) / polymarket_wallet_position_tick_size) > 5
+        expr: round((polymarket_wallet_position_spread - min_over_time(polymarket_wallet_position_spread[15m])) / polymarket_wallet_position_tick_size) > 5
         for: 0m
         labels:
           severity: warning
         annotations:
           summary: "Market spread swing for {{ $labels.wallet }}"
           description: >-
-            Spread moved {{ $value | printf "%.0f" }} ticks in the last 15 minutes (threshold: 5).
+            Spread widened {{ $value | printf "%.0f" }} ticks in the last 15 minutes (threshold: 5).
 
       # Fires when open interest changes by more than $100k on a wallet's market.
       - alert: WalletMarketLargeOpenInterestChange
