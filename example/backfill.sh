@@ -179,8 +179,8 @@ def trim: if .[-1].status != 0 then . else
   end;
 ($pos | group_by(.condition_id)
   | map({key: .[0].condition_id, value: {event_id: .[0].event_id, event_slug: .[0].event_slug,
-         question: .[0].title, first: (map(.first_entry_at) | min)}}) | from_entries) as $meta
-| ($pos | map({key: .token_id, value: {question: .title, outcome: .outcome}}) | from_entries) as $tmeta
+         question: .[0].title, slug: .[0].slug, first: (map(.first_entry_at) | min)}}) | from_entries) as $meta
+| ($pos | map({key: .token_id, value: {question: .title, outcome: .outcome, slug: .slug}}) | from_entries) as $tmeta
 | [inputs] as $rows
 | ($rows | map(select(.m)) | group_by(.m) | map(trim)) as $groups
 | ($rows | map(select(.p)) | group_by(.p)) as $tokens
@@ -199,8 +199,9 @@ def trim: if .[-1].status != 0 then . else
     "unrealized_gain_usdc", "unrealized_gain_ratio", "cash_pnl_usdc", "pnl_ratio", "realized_pnl_usdc") as $f
    | "polymarket_wallet_position_\($f)" as $name
    | "# TYPE \($name) gauge",
-     ($tokens[] | .[0] as $r | ($tmeta[$r.p] // {question: ($meta[$r.c].question // ""), outcome: ""}) as $x
-      | "\($wl),condition_id=\"\($r.c | esc)\",token_id=\"\($r.p | esc)\",question=\"\($x.question | esc)\",outcome=\"\($x.outcome | esc)\"" as $base
+     ($tokens[] | .[0] as $r | ($tmeta[$r.p] // {question: ($meta[$r.c].question // ""), outcome: "", slug: $meta[$r.c].slug}) as $x
+      | "\($wl),condition_id=\"\($r.c | esc)\",token_id=\"\($r.p | esc)\",question=\"\($x.question | esc)\",outcome=\"\($x.outcome | esc)\"\(
+          if ($x.slug // "") == "" then "" else ",market_slug=\"\($x.slug | esc)\"" end)" as $base
       | .[] | (.shares * .price) as $value | ($value - .cost) as $gain
       | "\($name){\($base)} \(if $f == "shares" or $f == "payout_if_win_usdc" then .shares
           elif $f == "average_price" then (if .shares > 0 then .cost / .shares else 0 end)
